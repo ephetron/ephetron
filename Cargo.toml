@@ -22,6 +22,8 @@ many_single_char_names = "allow"
 similar_names = "allow"
 unreadable_literal = "allow"
 excessive_precision = "allow"
+# Exact floating-point comparison is often intended in numerical code.
+float_cmp = "allow"
 
 [profile.release]
 lto = "thin"

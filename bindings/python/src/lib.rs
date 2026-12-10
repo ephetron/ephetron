@@ -5,6 +5,9 @@
 // PyO3 extracts arguments into owned values, so pass-by-value is required.
 #![allow(clippy::needless_pass_by_value)]
 
+mod batch;
+mod time;
+
 use std::path::PathBuf;
 
 use ephetron::spk::{Segment, Spk, SpkError};
@@ -121,5 +124,6 @@ fn core_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("KernelError", m.py().get_type::<KernelError>())?;
     m.add_class::<PySpk>()?;
     m.add_class::<PySegment>()?;
+    time::register(m)?;
     Ok(())
 }

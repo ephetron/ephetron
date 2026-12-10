@@ -1,5 +1,10 @@
 import os
 
+import numpy as np
+import numpy.typing as npt
+
+FloatArray = npt.NDArray[np.float64]
+
 __version__: str
 
 class KernelError(ValueError): ...
@@ -30,3 +35,22 @@ class SpkKernel:
     def state(self, target: int, center: int, et: float) -> tuple[list[float], list[float]]:
         """Position (km) and velocity (km/s) of `target` relative to `center`
         at `et`, TDB seconds past J2000."""
+
+class TimeError(ValueError): ...
+
+GREGORIAN_REFORM_JDN: int
+
+def jd_from_calendar(
+    year: FloatArray,
+    month: FloatArray,
+    day: FloatArray,
+    hour: FloatArray,
+    minute: FloatArray,
+    second: FloatArray,
+    calendar_kind: str,
+    first_gregorian_jdn: int,
+) -> tuple[FloatArray, FloatArray]: ...
+def calendar_from_jd(
+    jd1: FloatArray, jd2: FloatArray, calendar_kind: str, first_gregorian_jdn: int
+) -> tuple[FloatArray, FloatArray, FloatArray, FloatArray, FloatArray, FloatArray]: ...
+def normalize_jd(jd1: FloatArray, jd2: FloatArray) -> tuple[FloatArray, FloatArray]: ...

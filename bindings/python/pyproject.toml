@@ -25,7 +25,14 @@ classifiers = [
 Repository = "https://github.com/ephetron/ephetron"
 
 [dependency-groups]
-dev = ["maturin>=1.8,<2", "pytest>=8", "ruff>=0.8", "mypy>=1.13", "jplephem>=2.22"]
+dev = [
+    "maturin>=1.8,<2",
+    "pytest>=8",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "jplephem>=2.22",
+    "pyerfa>=2.0.1.5",
+]
 
 [tool.maturin]
 python-source = "python"
@@ -51,5 +58,5 @@ files = ["python", "tests"]
 testpaths = ["tests"]
 
 [[tool.mypy.overrides]]
-module = ["jplephem.*"]
+module = ["jplephem.*", "erfa.*"]
 ignore_missing_imports = true
