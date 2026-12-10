@@ -7,6 +7,7 @@ from pathlib import Path
 
 import ephetron
 import numpy as np
+import numpy.typing as npt
 import pytest
 from jplephem.spk import SPK
 
@@ -49,7 +50,7 @@ def test_states_match_jplephem(de440s: Path) -> None:
                 np.testing.assert_allclose(vel, ref_vel / DAY, rtol=0, atol=1e-10)
 
 
-def _exact_position(record: np.ndarray, et: float) -> list[Fraction]:
+def _exact_position(record: npt.NDArray[np.float64], et: float) -> list[Fraction]:
     """Chebyshev sum in exact rational arithmetic for one type 2 record."""
     mid, radius = Fraction(record[0]), Fraction(record[1])
     s = (Fraction(et) - mid) / radius
