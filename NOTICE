@@ -2,3 +2,8 @@ Ephetron
 Copyright 2026 Ephetron contributors
 
 This product is licensed under the Apache License, Version 2.0.
+
+This product includes software derived from ERFA (Essential Routines for
+Fundamental Astronomy), https://github.com/liberfa/erfa, distributed under
+the BSD 3-Clause licence; see LICENSE-ERFA. Each Rust source file that
+contains such code names the ERFA routines it derives from.

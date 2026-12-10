@@ -37,6 +37,7 @@ class SpkKernel:
         at `et`, TDB seconds past J2000."""
 
 class TimeError(ValueError): ...
+class UtcRangeError(TimeError): ...
 
 GREGORIAN_REFORM_JDN: int
 
@@ -54,3 +55,22 @@ def calendar_from_jd(
     jd1: FloatArray, jd2: FloatArray, calendar_kind: str, first_gregorian_jdn: int
 ) -> tuple[FloatArray, FloatArray, FloatArray, FloatArray, FloatArray, FloatArray]: ...
 def normalize_jd(jd1: FloatArray, jd2: FloatArray) -> tuple[FloatArray, FloatArray]: ...
+
+class TimeScales:
+    def __init__(self, utc_policy: str, leap_second_file_text: str | None = None) -> None: ...
+    def describe(self) -> dict[str, str]: ...
+    def convert(
+        self, jd1: FloatArray, jd2: FloatArray, from_: str, to: str, /
+    ) -> tuple[FloatArray, FloatArray]: ...
+    def utc(
+        self,
+        year: FloatArray,
+        month: FloatArray,
+        day: FloatArray,
+        hour: FloatArray,
+        minute: FloatArray,
+        second: FloatArray,
+    ) -> tuple[FloatArray, FloatArray]: ...
+    def utc_to_calendar(
+        self, jd1: FloatArray, jd2: FloatArray
+    ) -> tuple[FloatArray, FloatArray, FloatArray, FloatArray, FloatArray, FloatArray]: ...
