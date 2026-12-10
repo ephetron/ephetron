@@ -6,6 +6,7 @@
 #![allow(clippy::needless_pass_by_value)]
 
 mod batch;
+mod earth;
 mod time;
 
 use std::path::PathBuf;
@@ -125,5 +126,6 @@ fn core_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PySpk>()?;
     m.add_class::<PySegment>()?;
     time::register(m)?;
+    earth::register(m)?;
     Ok(())
 }

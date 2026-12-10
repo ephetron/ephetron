@@ -1,6 +1,7 @@
 //! Coefficient tables copied from ERFA routine(s) eraDtdb
 //! (BSD-3-Clause; see LICENSE-ERFA) by `tools/port_erfa_tables.py`.
 //! Do not edit by hand.
+#![allow(clippy::type_complexity)]
 
 /// Fairhead & Bretagnon (1990) TDB - TT series: amplitude (s), frequency
 /// (rad per Julian millennium), phase (rad). Rows 0-473 multiply T^0,

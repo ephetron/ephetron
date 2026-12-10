@@ -21,7 +21,8 @@ use super::tdb_table::FAIRHD;
 
 /// Days in a Julian millennium.
 const DAYS_PER_JULIAN_MILLENNIUM: f64 = 365_250.0;
-const DEG_TO_RAD: f64 = std::f64::consts::PI / 180.0;
+/// Degrees to radians, ERFA's `ERFA_DD2R`.
+const DEG_TO_RAD: f64 = 1.745329251994329576923691e-2;
 
 /// The model for TDB − TT.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

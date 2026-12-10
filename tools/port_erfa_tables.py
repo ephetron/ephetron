@@ -55,6 +55,35 @@ OUTPUTS = (
             ),
         ),
     ),
+    Output(
+        "crates/core/src/earth/nutation_tables.rs",
+        "eraNut00a, eraNut00b",
+        (
+            Table(
+                "nut00a.c",
+                "xls",
+                "NUT00A_LUNISOLAR",
+                ("i8",) * 5 + ("f64",) * 6,
+                "IAU 2000A (MHB2000) luni-solar nutation: multipliers of l, l', F, D, Om;\n"
+                "/// longitude sin, t*sin, cos; obliquity cos, t*cos, sin (0.1 microarcsec).",
+            ),
+            Table(
+                "nut00a.c",
+                "xpl",
+                "NUT00A_PLANETARY",
+                ("i16",) * 17,
+                "IAU 2000A planetary nutation: multipliers of l, F, D, Om, Me, Ve, E, Ma,\n"
+                "/// Ju, Sa, Ur, Ne, pA; longitude sin, cos; obliquity sin, cos (0.1 microarcsec).",
+            ),
+            Table(
+                "nut00b.c",
+                "x",
+                "NUT00B_LUNISOLAR",
+                ("i8",) * 5 + ("f64",) * 6,
+                "IAU 2000B luni-solar nutation: as `NUT00A_LUNISOLAR`, 77 terms.",
+            ),
+        ),
+    ),
 )
 
 NUMBER = re.compile(r"[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?")
@@ -115,6 +144,7 @@ def render(src_dir: Path, out: Output) -> str:
         f"//! Coefficient tables copied from ERFA routine(s) {out.routine}\n"
         "//! (BSD-3-Clause; see LICENSE-ERFA) by `tools/port_erfa_tables.py`.\n"
         "//! Do not edit by hand.\n"
+        "#![allow(clippy::type_complexity)]\n"
     )
     parts = [header + out.preamble] + [render_table(src_dir, t) for t in out.tables]
     return "\n".join(parts) + "\n"

@@ -1,6 +1,6 @@
 """Ephetron: a high-precision ephemeris library."""
 
-from ephetron import time
+from ephetron import earth, time
 from ephetron._core import KernelError, SpkKernel, SpkSegment, __version__
 from ephetron.kernels import download, open_kernel
 from ephetron.time import (
@@ -26,6 +26,7 @@ __all__ = [
     "UtcRangeError",
     "__version__",
     "download",
+    "earth",
     "open_kernel",
     "time",
 ]
