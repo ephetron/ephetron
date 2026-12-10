@@ -1,5 +1,13 @@
 """Ephetron: a high-precision ephemeris library."""
 
-from ephetron._core import __version__
+from ephetron._core import KernelError, SpkKernel, SpkSegment, __version__
+from ephetron.kernels import download, open_kernel
 
-__all__ = ["__version__"]
+__all__ = [
+    "KernelError",
+    "SpkKernel",
+    "SpkSegment",
+    "__version__",
+    "download",
+    "open_kernel",
+]

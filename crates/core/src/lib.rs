@@ -6,6 +6,8 @@
 //! This crate is the shared core. Language bindings (Python, JavaScript,
 //! C) call it and add nothing to the numerics.
 
+pub mod spk;
+
 /// The library version, as published.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 

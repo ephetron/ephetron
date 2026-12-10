@@ -49,10 +49,19 @@ jobs:
     defaults:
       run:
         working-directory: bindings/python
+    env:
+      # Real-kernel tests download DE440s once; the cache key is its SHA-256.
+      EPHETRON_DATA_DIR: ~/ephetron-kernels
+      EPHETRON_DOWNLOAD_KERNELS: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        with:
+          path: ~/ephetron-kernels
+          key: kernels-de440s-c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2
+          enableCrossOsArchive: true
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: ${{ matrix.python }}
