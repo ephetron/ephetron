@@ -1,0 +1,51 @@
+[build-system]
+requires = ["maturin>=1.8,<2"]
+build-backend = "maturin"
+
+[project]
+name = "ephetron"
+description = "High-precision ephemeris library: planetary positions, time scales, ayanamsas, houses and rise/set, built on NASA JPL ephemerides."
+readme = "../../README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24"]
+dynamic = ["version"]
+keywords = ["ephemeris", "astronomy", "astrology", "jpl", "spk"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering :: Astronomy",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Repository = "https://github.com/ephetron/ephetron"
+
+[dependency-groups]
+dev = ["maturin>=1.8,<2", "pytest>=8", "ruff>=0.8", "mypy>=1.13"]
+
+[tool.maturin]
+python-source = "python"
+module-name = "ephetron._core"
+features = ["pyo3/extension-module"]
+
+[tool.uv]
+cache-keys = [{ file = "pyproject.toml" }, { file = "Cargo.toml" }, { file = "src/**/*.rs" }, { file = "../../crates/core/src/**/*.rs" }]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF"]
+
+[tool.mypy]
+strict = true
+python_version = "3.10"
+files = ["python", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

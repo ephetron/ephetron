@@ -1,0 +1,12 @@
+/target/
+__pycache__/
+*.py[cod]
+*.so
+*.pyd
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+# JPL kernels are downloaded, never committed
+*.bsp

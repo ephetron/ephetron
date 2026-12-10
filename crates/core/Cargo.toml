@@ -1,0 +1,17 @@
+[package]
+name = "ephetron"
+description = "High-precision ephemeris library: planetary positions, time scales, ayanamsas, houses and rise/set, built on NASA JPL ephemerides."
+readme = "../../README.md"
+keywords = ["ephemeris", "astronomy", "astrology", "jpl", "spk"]
+categories = ["science", "mathematics"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

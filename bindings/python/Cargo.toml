@@ -1,0 +1,21 @@
+[package]
+name = "ephetron-python"
+description = "Python bindings for the Ephetron ephemeris library."
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[lib]
+name = "_core"
+crate-type = ["cdylib"]
+
+[dependencies]
+ephetron = { path = "../../crates/core" }
+pyo3 = { version = "0.30", features = ["abi3-py310"] }
+
+[lints]
+workspace = true
