@@ -1,0 +1,79 @@
+{
+  "source": "JPL Horizons API (public; https://ssd.jpl.nasa.gov/horizons/)",
+  "api": "https://ssd.jpl.nasa.gov/api/horizons.api",
+  "query": {
+    "format": "text",
+    "COMMAND": "'10'",
+    "OBJ_DATA": "'NO'",
+    "MAKE_EPHEM": "'YES'",
+    "EPHEM_TYPE": "'OBSERVER'",
+    "CENTER": "'coord@399'",
+    "COORD_TYPE": "'GEODETIC'",
+    "SITE_COORD": "'0,0,0'",
+    "TLIST_TYPE": "'JD'",
+    "TIME_TYPE": "'UT'",
+    "TLIST": "'2444239.5' '2447892.5' '2451544.5' '2455197.5' '2458849.5' '2460310.5' '2461000.75'",
+    "QUANTITIES": "'7,30'",
+    "EXTRA_PREC": "'YES'",
+    "CSV_FORMAT": "'YES'"
+  },
+  "retrieved_utc": "2026-12-10T20:23:32Z",
+  "eop_file": "eop.261209.p270307",
+  "site_geodetic": "0.0, 0.0, 0.0",
+  "notes": [
+    "Times are UT: UTC from 1962, UT1 before.",
+    "last: local apparent sidereal time, HH MM SS.ffff of time.",
+    "tdb_minus_ut: TDB - UTC from 1962, TDB - UT1 before (Horizons does not keep TDB - TT before 1962). Horizons drops periodic TDB terms below 1e-6 s."
+  ],
+  "rows": [
+    {
+      "jd_ut": 2444239.5,
+      "date_ut": "1980-Jan-01 00:00:00.000",
+      "last_hms": "06 39 15.4800",
+      "last_seconds_of_time": 23955.48,
+      "tdb_minus_ut_s": 51.183943
+    },
+    {
+      "jd_ut": 2447892.5,
+      "date_ut": "1990-Jan-01 00:00:00.000",
+      "last_hms": "06 41 33.1211",
+      "last_seconds_of_time": 24093.1211,
+      "tdb_minus_ut_s": 57.183934
+    },
+    {
+      "jd_ut": 2451544.5,
+      "date_ut": "2000-Jan-01 00:00:00.000",
+      "last_hms": "06 39 51.7728",
+      "last_seconds_of_time": 23991.7728,
+      "tdb_minus_ut_s": 64.183889
+    },
+    {
+      "jd_ut": 2455197.5,
+      "date_ut": "2010-Jan-01 00:00:00.000",
+      "last_hms": "06 42 10.1464",
+      "last_seconds_of_time": 24130.1464,
+      "tdb_minus_ut_s": 66.183907
+    },
+    {
+      "jd_ut": 2458849.5,
+      "date_ut": "2020-Jan-01 00:00:00.000",
+      "last_hms": "06 40 28.0445",
+      "last_seconds_of_time": 24028.0445,
+      "tdb_minus_ut_s": 69.1839
+    },
+    {
+      "jd_ut": 2460310.5,
+      "date_ut": "2024-Jan-01 00:00:00.000",
+      "last_hms": "06 40 36.3053",
+      "last_seconds_of_time": 24036.3053,
+      "tdb_minus_ut_s": 69.183884
+    },
+    {
+      "jd_ut": 2461000.75,
+      "date_ut": "2025-Nov-21 06:00:00.000",
+      "last_hms": "10 01 59.2413",
+      "last_seconds_of_time": 36119.2413,
+      "tdb_minus_ut_s": 69.182876
+    }
+  ]
+}
