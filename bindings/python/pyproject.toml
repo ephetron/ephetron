@@ -8,7 +8,7 @@ description = "High-precision ephemeris library: planetary positions, time scale
 readme = "../../README.md"
 license = "Apache-2.0"
 requires-python = ">=3.10"
-dependencies = ["numpy>=1.24"]
+dependencies = ["numpy>=1.24", "truststore>=0.10"]
 dynamic = ["version"]
 keywords = ["ephemeris", "astronomy", "astrology", "jpl", "spk"]
 classifiers = [
@@ -25,7 +25,7 @@ classifiers = [
 Repository = "https://github.com/ephetron/ephetron"
 
 [dependency-groups]
-dev = ["maturin>=1.8,<2", "pytest>=8", "ruff>=0.8", "mypy>=1.13", "jplephem>=2.22", "truststore>=0.10"]
+dev = ["maturin>=1.8,<2", "pytest>=8", "ruff>=0.8", "mypy>=1.13", "jplephem>=2.22"]
 
 [tool.maturin]
 python-source = "python"

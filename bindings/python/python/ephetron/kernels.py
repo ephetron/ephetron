@@ -17,6 +17,8 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
+import truststore
+
 from ephetron._core import KernelError, SpkKernel
 
 __all__ = ["KNOWN_KERNELS", "KernelInfo", "cache_dir", "download", "open_kernel"]
@@ -75,13 +77,8 @@ def _ssl_context() -> ssl.SSLContext:
     """TLS context that trusts the operating system's certificate store.
 
     JPL's certificate chain ends at a recent root that some Python
-    certificate bundles lack, so the OS store (through the optional
-    ``truststore`` package) is used when available.
+    certificate bundles lack, so the OS store is used through ``truststore``.
     """
-    try:
-        import truststore
-    except ImportError:
-        return ssl.create_default_context()
     return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
 
 
@@ -152,14 +149,7 @@ def download(
             return dest
         except (OSError, KernelError) as e:
             errors.append(f"{url}: {e}")
-    hint = ""
-    if any("CERTIFICATE_VERIFY_FAILED" in e for e in errors):
-        hint = (
-            "\nHint: install the 'truststore' package (pip install truststore) so "
-            "Python uses your operating system's certificates, or download the "
-            "file yourself and pass its path to open_kernel()."
-        )
-    raise KernelError(f"could not download {name}:\n" + "\n".join(errors) + hint)
+    raise KernelError(f"could not download {name}:\n" + "\n".join(errors))
 
 
 def open_kernel(source: str | os.PathLike[str]) -> SpkKernel:
