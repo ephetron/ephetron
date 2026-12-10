@@ -62,7 +62,9 @@ NUMBER = re.compile(r"[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?")
 
 def c_array_body(source: str, name: str) -> str:
     """The text between the braces of the initialiser of array `name`."""
-    m = re.search(r"\b" + re.escape(name) + r"\s*\[[^]]*\](?:\s*\[[^]]*\])?\s*=\s*\{", source)
+    m = re.search(
+        r"\b" + re.escape(name) + r"\s*\[[^]]*\](?:\s*\[[^]]*\])?\s*=\s*\{", source
+    )
     if m is None:
         raise SystemExit(f"array {name} not found")
     depth, i = 1, m.end()
@@ -89,7 +91,9 @@ def render_table(src_dir: Path, t: Table) -> str:
     numbers = NUMBER.findall(c_array_body(source, t.c_name))
     width = len(t.fields)
     if len(numbers) % width:
-        raise SystemExit(f"{t.c_name}: {len(numbers)} numbers, not a multiple of {width}")
+        raise SystemExit(
+            f"{t.c_name}: {len(numbers)} numbers, not a multiple of {width}"
+        )
     rows = [numbers[i : i + width] for i in range(0, len(numbers), width)]
     homogeneous = len(set(t.fields)) == 1
     if homogeneous:

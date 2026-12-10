@@ -2,7 +2,7 @@
 //!
 //! Dates are two-part Julian dates ([`JulianDate`]) tagged with a time
 //! scale ([`Time`]). Conversions between scales need models (the
-//! leap-second table, and later ΔT and the TDB series); these are held
+//! leap-second table, ΔT or UT1 − UTC, and the TDB series); these are held
 //! explicitly by a [`TimeScales`] value, never in global state.
 //!
 //! Time scales (IERS Conventions 2010, ch. 10; *Explanatory Supplement*,
@@ -13,22 +13,29 @@
 //!   rate-adjusted offset from 1960 to 1971 (see [`leap`]).
 //! - **TDB**, Barycentric Dynamical Time: TT plus a periodic difference of
 //!   at most about 1.7 ms (see [`tdb`]). JPL ephemerides use TDB.
+//! - **UT1**, Universal Time, which follows the Earth's rotation: from
+//!   ΔT = TT − UT1 ([`delta_t`]) or from UT1 − UTC ([`ut1`]).
 
 pub mod calendar;
+pub mod delta_t;
+mod delta_t_data;
 pub mod julian;
 pub mod leap;
 pub mod tdb;
 mod tdb_table;
+pub mod ut1;
 
 use std::fmt;
 use std::sync::Arc;
 
 pub use calendar::{Calendar, CalendarDate, hms, seconds_of_day, weekday};
+pub use delta_t::{DeltaT, DeltaTModel, DeltaTPolicy, DeltaTRegime, DeltaTTable};
 pub use julian::JulianDate;
 pub use leap::{LeapSecondTable, UtcPolicy};
 pub use tdb::TdbModel;
+pub use ut1::{EopTable, Ut1Source};
 
-use julian::SECONDS_PER_DAY;
+use julian::{MJD_ZERO, SECONDS_PER_DAY};
 
 /// TT − TAI in seconds (IAU 1991 Resolution A4; IERS Conventions 2010,
 /// eq. 10.1).
@@ -54,6 +61,31 @@ pub enum TimeError {
         /// Where the table comes from.
         source: String,
     },
+    /// ΔT would be extrapolated and the policy is strict.
+    DeltaTExtrapolated {
+        /// Julian epoch of the date.
+        year: f64,
+        /// The ΔT model.
+        model: String,
+    },
+    /// The date is outside a user-supplied ΔT table.
+    DeltaTOutOfTable {
+        /// Julian epoch of the date.
+        year: f64,
+        /// First year of the table.
+        first: f64,
+        /// Last year of the table.
+        last: f64,
+    },
+    /// The date is outside a user-supplied UT1 − UTC table.
+    EopOutOfTable {
+        /// The date, as a TAI MJD.
+        mjd: f64,
+        /// First date of the table (TAI MJD).
+        first: f64,
+        /// Last date of the table (TAI MJD).
+        last: f64,
+    },
 }
 
 impl fmt::Display for TimeError {
@@ -74,6 +106,19 @@ impl fmt::Display for TimeError {
                 "UTC {date} is on or after the leap-second table's expiry {expires} ({source}); \
                  load a newer table, or opt in to assuming no new leap seconds"
             ),
+            TimeError::DeltaTExtrapolated { year, model } => write!(
+                f,
+                "ΔT for year {year:.3} would be extrapolated beyond the data of model {model}; \
+                 opt in to ΔT extrapolation, or supply UT1 - UTC or a ΔT value"
+            ),
+            TimeError::DeltaTOutOfTable { year, first, last } => write!(
+                f,
+                "year {year:.3} is outside the ΔT table ({first} to {last})"
+            ),
+            TimeError::EopOutOfTable { mjd, first, last } => write!(
+                f,
+                "MJD {mjd:.5} (TAI) is outside the UT1 - UTC table (MJD {first:.5} to {last:.5})"
+            ),
         }
     }
 }
@@ -92,6 +137,8 @@ pub enum Scale {
     Tt,
     /// Barycentric Dynamical Time.
     Tdb,
+    /// Universal Time.
+    Ut1,
 }
 
 impl Scale {
@@ -103,6 +150,7 @@ impl Scale {
             Scale::Tai => "tai",
             Scale::Tt => "tt",
             Scale::Tdb => "tdb",
+            Scale::Ut1 => "ut1",
         }
     }
 
@@ -117,6 +165,7 @@ impl Scale {
             "tai" => Ok(Scale::Tai),
             "tt" => Ok(Scale::Tt),
             "tdb" => Ok(Scale::Tdb),
+            "ut1" => Ok(Scale::Ut1),
             _ => Err(TimeError::InvalidInput(format!(
                 "unknown time scale {name:?}"
             ))),
@@ -159,6 +208,10 @@ pub struct ModelReport {
     pub utc_policy: String,
     /// The TDB − TT model.
     pub tdb: String,
+    /// The source of UT1 (ΔT model, or UT1 − UTC).
+    pub ut1: String,
+    /// The policy for extrapolated ΔT.
+    pub delta_t_policy: String,
 }
 
 /// The models and policies for converting between time scales.
@@ -169,6 +222,8 @@ pub struct TimeScales {
     leap_seconds: Arc<LeapSecondTable>,
     utc_policy: UtcPolicy,
     tdb: TdbModel,
+    ut1: Ut1Source,
+    delta_t_policy: DeltaTPolicy,
 }
 
 impl Default for TimeScales {
@@ -178,6 +233,8 @@ impl Default for TimeScales {
             leap_seconds: Arc::new(LeapSecondTable::builtin()),
             utc_policy: UtcPolicy::Strict,
             tdb: TdbModel::default(),
+            ut1: Ut1Source::default(),
+            delta_t_policy: DeltaTPolicy::Strict,
         }
     }
 }
@@ -216,6 +273,32 @@ impl TimeScales {
         self.tdb
     }
 
+    /// Sets the source of UT1.
+    #[must_use]
+    pub fn with_ut1_source(mut self, source: Ut1Source) -> Self {
+        self.ut1 = source;
+        self
+    }
+
+    /// The source of UT1.
+    #[must_use]
+    pub fn ut1_source(&self) -> &Ut1Source {
+        &self.ut1
+    }
+
+    /// Sets the policy for extrapolated ΔT.
+    #[must_use]
+    pub fn with_delta_t_policy(mut self, policy: DeltaTPolicy) -> Self {
+        self.delta_t_policy = policy;
+        self
+    }
+
+    /// The policy for extrapolated ΔT.
+    #[must_use]
+    pub fn delta_t_policy(&self) -> DeltaTPolicy {
+        self.delta_t_policy
+    }
+
     /// The leap-second table.
     #[must_use]
     pub fn leap_seconds(&self) -> &LeapSecondTable {
@@ -235,6 +318,11 @@ impl TimeScales {
             leap_seconds: self.leap_seconds.describe(),
             utc_policy: self.utc_policy.to_string(),
             tdb: self.tdb.describe().to_owned(),
+            ut1: self.ut1.describe(),
+            delta_t_policy: match self.delta_t_policy {
+                DeltaTPolicy::Strict => "strict".to_owned(),
+                DeltaTPolicy::AllowExtrapolation => "allow extrapolation".to_owned(),
+            },
         }
     }
 
@@ -276,58 +364,149 @@ impl TimeScales {
 
     /// `t` converted to scale `to`.
     ///
+    /// Conversions among UTC, TAI and (when it comes from UT1 − UTC) UT1
+    /// pass through TAI; all others pass through TT.
+    ///
     /// # Errors
     ///
     /// Any error of the models involved, for example
-    /// [`TimeError::UtcBeyondTable`].
+    /// [`TimeError::UtcBeyondTable`] or [`TimeError::DeltaTExtrapolated`].
     pub fn convert(&self, t: Time, to: Scale) -> Result<Time, TimeError> {
-        let mut cur = t;
-        while cur.scale != to {
-            cur = self.step(cur, to)?;
+        if t.scale == to {
+            return Ok(t);
         }
-        Ok(cur)
+        if self.near_tai(t.scale) && self.near_tai(to) {
+            let tai = self.tai_of(t)?;
+            return self.tai_to(tai, to);
+        }
+        let tt = self.tt_of(t)?;
+        self.tt_to(tt, to)
     }
 
-    /// One step towards `to` along the chain UTC — TAI — TT — TDB.
-    fn step(&self, t: Time, to: Scale) -> Result<Time, TimeError> {
-        let rank = |s: Scale| match s {
-            Scale::Utc => 0,
-            Scale::Tai => 1,
-            Scale::Tt => 2,
-            Scale::Tdb => 3,
+    /// ΔT = TT − UT1 at `t`, and how it was obtained. With UT1 from
+    /// UT1 − UTC the regime is [`DeltaTRegime::UserSupplied`].
+    ///
+    /// # Errors
+    ///
+    /// As [`TimeScales::convert`].
+    pub fn delta_t(&self, t: Time) -> Result<DeltaT, TimeError> {
+        let tt = self.convert(t, Scale::Tt)?;
+        if let Ut1Source::DeltaT(model) = &self.ut1 {
+            return model.eval_with_policy(tt.jd, self.delta_t_policy);
+        }
+        let ut1 = self.convert(tt, Scale::Ut1)?;
+        Ok(DeltaT {
+            seconds: tt.jd.days_since(ut1.jd) * SECONDS_PER_DAY,
+            regime: DeltaTRegime::UserSupplied,
+        })
+    }
+
+    /// Whether `scale` converts to and from TAI without passing through TT.
+    fn near_tai(&self, scale: Scale) -> bool {
+        match scale {
+            Scale::Utc | Scale::Tai => true,
+            Scale::Ut1 => !matches!(self.ut1, Ut1Source::DeltaT(_)),
+            Scale::Tt | Scale::Tdb => false,
+        }
+    }
+
+    fn tai_of(&self, t: Time) -> Result<JulianDate, TimeError> {
+        match t.scale {
+            Scale::Utc => self.leap_seconds.utc_to_tai(t.jd, self.utc_policy),
+            Scale::Tai => Ok(t.jd),
+            Scale::Ut1 if self.near_tai(Scale::Ut1) => self.ut1_to_tai(t.jd),
+            _ => self.tt_of(t)?.add_days(-TT_MINUS_TAI / SECONDS_PER_DAY),
+        }
+    }
+
+    fn tai_to(&self, tai: JulianDate, to: Scale) -> Result<Time, TimeError> {
+        let jd = match to {
+            Scale::Utc => self.leap_seconds.tai_to_utc(tai, self.utc_policy)?,
+            Scale::Tai => tai,
+            Scale::Ut1 if self.near_tai(Scale::Ut1) => {
+                tai.add_days(self.ut1_minus_tai(tai)? / SECONDS_PER_DAY)?
+            }
+            _ => return self.tt_to(tai.add_days(TT_MINUS_TAI / SECONDS_PER_DAY)?, to),
         };
-        let up = rank(to) > rank(t.scale);
+        Ok(Time::new(to, jd))
+    }
+
+    fn tt_of(&self, t: Time) -> Result<JulianDate, TimeError> {
         let jd = t.jd;
-        Ok(match (t.scale, up) {
-            (Scale::Utc, _) => Time::new(
-                Scale::Tai,
-                self.leap_seconds.utc_to_tai(jd, self.utc_policy)?,
-            ),
-            (Scale::Tai, true) => {
-                Time::new(Scale::Tt, jd.add_days(TT_MINUS_TAI / SECONDS_PER_DAY)?)
-            }
-            (Scale::Tai, false) => Time::new(
-                Scale::Utc,
-                self.leap_seconds.tai_to_utc(jd, self.utc_policy)?,
-            ),
-            (Scale::Tt, false) => {
-                Time::new(Scale::Tai, jd.add_days(-TT_MINUS_TAI / SECONDS_PER_DAY)?)
-            }
-            (Scale::Tt, true) => {
-                let dt = self.tdb.tdb_minus_tt(jd);
-                Time::new(Scale::Tdb, jd.add_days(dt / SECONDS_PER_DAY)?)
-            }
-            (Scale::Tdb, _) => {
+        match t.scale {
+            Scale::Tt => Ok(jd),
+            Scale::Tdb => {
                 // Solve TT + (TDB − TT)(TT) = TDB: the second evaluation
                 // leaves an error far below 1e-15 s, so round trips are
                 // exact to rounding.
                 let tt0 = jd.add_days(-self.tdb.tdb_minus_tt(jd) / SECONDS_PER_DAY)?;
-                Time::new(
-                    Scale::Tt,
-                    jd.add_days(-self.tdb.tdb_minus_tt(tt0) / SECONDS_PER_DAY)?,
-                )
+                jd.add_days(-self.tdb.tdb_minus_tt(tt0) / SECONDS_PER_DAY)
             }
-        })
+            Scale::Ut1 if !self.near_tai(Scale::Ut1) => self.ut1_to_tt_via_delta_t(jd),
+            _ => self.tai_of(t)?.add_days(TT_MINUS_TAI / SECONDS_PER_DAY),
+        }
+    }
+
+    fn tt_to(&self, tt: JulianDate, to: Scale) -> Result<Time, TimeError> {
+        let jd = match to {
+            Scale::Tt => tt,
+            Scale::Tdb => tt.add_days(self.tdb.tdb_minus_tt(tt) / SECONDS_PER_DAY)?,
+            Scale::Ut1 if !self.near_tai(Scale::Ut1) => {
+                let dt = self
+                    .delta_t_model()
+                    .eval_with_policy(tt, self.delta_t_policy)?;
+                tt.add_days(-dt.seconds / SECONDS_PER_DAY)?
+            }
+            _ => return self.tai_to(tt.add_days(-TT_MINUS_TAI / SECONDS_PER_DAY)?, to),
+        };
+        Ok(Time::new(to, jd))
+    }
+
+    fn delta_t_model(&self) -> &DeltaTModel {
+        match &self.ut1 {
+            Ut1Source::DeltaT(m) => m,
+            _ => unreachable!("only called when UT1 comes from ΔT"),
+        }
+    }
+
+    /// Solves UT1 + ΔT(TT) = TT by fixed-point iteration. ΔT changes by
+    /// less than 1e-6 s per second, so each step shrinks the error by a
+    /// factor of 1e6; four steps reach rounding level even where ΔT is
+    /// several hours. The policy is applied to the final TT only.
+    fn ut1_to_tt_via_delta_t(&self, ut1: JulianDate) -> Result<JulianDate, TimeError> {
+        let model = self.delta_t_model();
+        let mut tt = ut1;
+        for _ in 0..4 {
+            tt = ut1.add_days(model.eval(tt)?.seconds / SECONDS_PER_DAY)?;
+        }
+        let dt = model.eval_with_policy(tt, self.delta_t_policy)?;
+        ut1.add_days(dt.seconds / SECONDS_PER_DAY)
+    }
+
+    /// UT1 − TAI in seconds at TAI date `tai`, for UT1 from UT1 − UTC.
+    fn ut1_minus_tai(&self, tai: JulianDate) -> Result<f64, TimeError> {
+        match &self.ut1 {
+            Ut1Source::Dut1(dut1) => {
+                let utc = self.leap_seconds.tai_to_utc(tai, self.utc_policy)?;
+                Ok(dut1 - self.leap_seconds.tai_minus_utc(utc, self.utc_policy)?)
+            }
+            Ut1Source::Eop(table) => {
+                let mjd = (tai.jd1() - MJD_ZERO) + tai.jd2();
+                table.ut1_minus_tai(mjd, &self.leap_seconds)
+            }
+            Ut1Source::DeltaT(_) => unreachable!("only called when UT1 comes from UT1 - UTC"),
+        }
+    }
+
+    /// Solves TAI + (UT1 − TAI)(TAI) = UT1; UT1 − TAI changes by less than
+    /// 1e-8 s per second (apart from leap seconds with a constant DUT1), so
+    /// three steps reach rounding level.
+    fn ut1_to_tai(&self, ut1: JulianDate) -> Result<JulianDate, TimeError> {
+        let mut tai = ut1;
+        for _ in 0..3 {
+            tai = ut1.add_days(-self.ut1_minus_tai(tai)? / SECONDS_PER_DAY)?;
+        }
+        Ok(tai)
     }
 }
 
@@ -374,8 +553,57 @@ mod tests {
     }
 
     #[test]
+    fn ut1_sources() {
+        let date = CalendarDate::new(2020, 6, 1);
+        // ΔT (default): UT1 = TT − ΔT.
+        let ts = TimeScales::new();
+        let utc = ts.utc(date, 12, 0, 0.0).unwrap();
+        let tt = ts.convert(utc, Scale::Tt).unwrap();
+        let ut1 = ts.convert(utc, Scale::Ut1).unwrap();
+        let dt = ts.delta_t(utc).unwrap();
+        assert_eq!(dt.regime, DeltaTRegime::Observed);
+        assert!((tt.jd.days_since(ut1.jd) * 86_400.0 - dt.seconds).abs() < 1e-9);
+        // USNO finals2000A: UT1 − UTC = −0.2546335 s on 2020-06-01 and
+        // −0.2552518 s on 06-02, so −0.25494 s at noon; the built-in table
+        // reproduces daily values within 0.85 ms.
+        let dut1 = ut1.jd.days_since(utc.jd) * 86_400.0;
+        assert!((dut1 - -0.254_942_7).abs() < 0.85e-3, "{dut1}");
+        let back = ts.convert(ut1, Scale::Utc).unwrap();
+        assert!((back.jd.days_since(utc.jd) * 86_400.0).abs() < 1e-9);
+
+        // Constant DUT1: UT1 = UTC + DUT1.
+        let ts = TimeScales::new().with_ut1_source(Ut1Source::Dut1(-0.25));
+        let ut1 = ts.convert(utc, Scale::Ut1).unwrap();
+        assert!((ut1.jd.days_since(utc.jd) * 86_400.0 - -0.25).abs() < 1e-9);
+        let back = ts.convert(ut1, Scale::Tdb).unwrap();
+        let direct = ts.convert(utc, Scale::Tdb).unwrap();
+        assert!((back.jd.days_since(direct.jd) * 86_400.0).abs() < 1e-9);
+        let dt = ts.delta_t(utc).unwrap();
+        assert_eq!(dt.regime, DeltaTRegime::UserSupplied);
+        assert!((dt.seconds - (37.0 + 32.184 + 0.25)).abs() < 1e-9);
+
+        // Extrapolated ΔT is refused unless allowed, also for UT1 → TT.
+        let far = Time::new(Scale::Ut1, JulianDate::new(2_488_069.5, 0.0).unwrap()); // 2100
+        let strict = TimeScales::new();
+        assert!(matches!(
+            strict.convert(far, Scale::Tt),
+            Err(TimeError::DeltaTExtrapolated { .. })
+        ));
+        let lenient = TimeScales::new().with_delta_t_policy(DeltaTPolicy::AllowExtrapolation);
+        let tt = lenient.convert(far, Scale::Tt).unwrap();
+        let again = lenient.convert(tt, Scale::Ut1).unwrap();
+        assert!((again.jd.days_since(far.jd) * 86_400.0).abs() < 1e-9);
+        // Deep past: ΔT of hours, still exact round trips.
+        let old = Time::new(Scale::Tt, JulianDate::new(1_000_000.5, 0.25).unwrap());
+        let ut1 = lenient.convert(old, Scale::Ut1).unwrap();
+        let back = lenient.convert(ut1, Scale::Tt).unwrap();
+        assert!((back.jd.days_since(old.jd) * 86_400.0).abs() < 1e-9);
+        assert!(lenient.describe().ut1.contains("ephetron-"));
+    }
+
+    #[test]
     fn scale_names() {
-        for s in [Scale::Utc, Scale::Tai, Scale::Tt, Scale::Tdb] {
+        for s in [Scale::Utc, Scale::Tai, Scale::Tt, Scale::Tdb, Scale::Ut1] {
             assert_eq!(Scale::from_name(s.name()).unwrap(), s);
         }
         assert_eq!(Scale::from_name("TT").unwrap(), Scale::Tt);

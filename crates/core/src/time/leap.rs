@@ -284,6 +284,14 @@ impl LeapSecondTable {
         }
     }
 
+    /// TAI − UTC in seconds at a UTC MJD, without range checks.
+    pub(crate) fn offset_at_mjd(&self, mjd: f64) -> f64 {
+        let day = mjd.floor();
+        // Bounded by the callers' validation, so the conversion is exact.
+        #[allow(clippy::cast_possible_truncation)]
+        self.offset(day as i64, mjd - day)
+    }
+
     fn check(&self, mjd: i64, policy: UtcPolicy) -> Result<(), TimeError> {
         if mjd < UTC_START_MJD {
             return Err(TimeError::UtcBefore1960 {

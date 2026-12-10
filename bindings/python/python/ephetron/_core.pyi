@@ -38,6 +38,10 @@ class SpkKernel:
 
 class TimeError(ValueError): ...
 class UtcRangeError(TimeError): ...
+class DeltaTRangeError(TimeError): ...
+class EopRangeError(TimeError): ...
+
+DELTA_T_REGIMES: list[str]
 
 GREGORIAN_REFORM_JDN: int
 
@@ -57,7 +61,20 @@ def calendar_from_jd(
 def normalize_jd(jd1: FloatArray, jd2: FloatArray) -> tuple[FloatArray, FloatArray]: ...
 
 class TimeScales:
-    def __init__(self, utc_policy: str, leap_second_file_text: str | None = None) -> None: ...
+    def __init__(
+        self,
+        utc_policy: str,
+        leap_second_file_text: str | None = None,
+        delta_t_model: str = "builtin",
+        delta_t_constant: float | None = None,
+        delta_t_table: tuple[list[float], list[float], str] | None = None,
+        delta_t_extrapolation: bool = False,
+        dut1: float | None = None,
+        eop_table: tuple[list[float], list[float], str] | None = None,
+    ) -> None: ...
+    def delta_t(
+        self, jd1: FloatArray, jd2: FloatArray, scale_name: str
+    ) -> tuple[FloatArray, FloatArray]: ...
     def describe(self) -> dict[str, str]: ...
     def convert(
         self, jd1: FloatArray, jd2: FloatArray, from_: str, to: str, /

@@ -4,8 +4,9 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use ephetron::time::{
-    Calendar, CalendarDate, JulianDate, LeapSecondTable, Scale, Time, TimeError as CoreTimeError,
-    TimeScales, UtcPolicy, hms, seconds_of_day,
+    Calendar, CalendarDate, DeltaTModel, DeltaTPolicy, DeltaTRegime, DeltaTTable, EopTable,
+    JulianDate, LeapSecondTable, Scale, Time, TimeError as CoreTimeError, TimeScales, Ut1Source,
+    UtcPolicy, hms, seconds_of_day,
 };
 use pyo3::create_exception;
 use pyo3::exceptions::PyValueError;
@@ -27,17 +28,54 @@ create_exception!(
     "A UTC date before 1960 or beyond the leap-second table's expiry."
 );
 
+create_exception!(
+    _core,
+    DeltaTRangeError,
+    TimeError,
+    "ΔT would be extrapolated (and that is not allowed), or a ΔT table does not cover the date."
+);
+
+create_exception!(
+    _core,
+    EopRangeError,
+    TimeError,
+    "A UT1 - UTC table does not cover the date."
+);
+
 pub fn to_py_err(msg: String, e: &CoreTimeError) -> PyErr {
     match e {
         CoreTimeError::UtcBefore1960 { .. } | CoreTimeError::UtcBeyondTable { .. } => {
             UtcRangeError::new_err(msg)
         }
+        CoreTimeError::DeltaTExtrapolated { .. } | CoreTimeError::DeltaTOutOfTable { .. } => {
+            DeltaTRangeError::new_err(msg)
+        }
+        CoreTimeError::EopOutOfTable { .. } => EopRangeError::new_err(msg),
         _ => TimeError::new_err(msg),
     }
 }
 
 fn single_err(e: &CoreTimeError) -> PyErr {
     to_py_err(e.to_string(), e)
+}
+
+/// Regime names, indexed by the codes returned by `TimeScales.delta_t`.
+const REGIMES: [&str; 5] = [
+    "observed",
+    "predicted",
+    "reconstructed",
+    "extrapolated",
+    "user-supplied",
+];
+
+fn regime_code(r: DeltaTRegime) -> u8 {
+    match r {
+        DeltaTRegime::Observed => 0,
+        DeltaTRegime::Predicted => 1,
+        DeltaTRegime::Reconstructed => 2,
+        DeltaTRegime::Extrapolated => 3,
+        DeltaTRegime::UserSupplied => 4,
+    }
 }
 
 fn scale(name: &str) -> PyResult<Scale> {
@@ -162,8 +200,27 @@ pub struct PyTimeScales {
 #[pymethods]
 impl PyTimeScales {
     #[new]
-    #[pyo3(signature = (utc_policy, leap_second_file_text=None))]
-    fn new(utc_policy: &str, leap_second_file_text: Option<&str>) -> PyResult<Self> {
+    #[pyo3(signature = (
+        utc_policy,
+        leap_second_file_text=None,
+        delta_t_model="builtin",
+        delta_t_constant=None,
+        delta_t_table=None,
+        delta_t_extrapolation=false,
+        dut1=None,
+        eop_table=None,
+    ))]
+    #[allow(clippy::too_many_arguments)]
+    fn new(
+        utc_policy: &str,
+        leap_second_file_text: Option<&str>,
+        delta_t_model: &str,
+        delta_t_constant: Option<f64>,
+        delta_t_table: Option<(Vec<f64>, Vec<f64>, String)>,
+        delta_t_extrapolation: bool,
+        dut1: Option<f64>,
+        eop_table: Option<(Vec<f64>, Vec<f64>, String)>,
+    ) -> PyResult<Self> {
         let policy = match utc_policy {
             "error" => UtcPolicy::Strict,
             "assume_no_new_leap_seconds" => UtcPolicy::AssumeNoNewLeapSeconds,
@@ -179,6 +236,54 @@ impl PyTimeScales {
             let table = LeapSecondTable::from_iers_file(text).map_err(|e| single_err(&e))?;
             inner = inner.with_leap_seconds(Arc::new(table));
         }
+        let model = match (delta_t_constant, delta_t_table) {
+            (Some(v), None) if v.is_finite() => DeltaTModel::Constant(v),
+            (Some(v), None) => {
+                return Err(PyValueError::new_err(format!("ΔT must be finite, got {v}")));
+            }
+            (None, Some((years, seconds, name))) => DeltaTModel::Table(Arc::new(
+                DeltaTTable::new(years, seconds, name).map_err(|e| single_err(&e))?,
+            )),
+            (None, None) => match delta_t_model {
+                "builtin" => DeltaTModel::Builtin,
+                "espenak-meeus-2006" => DeltaTModel::EspenakMeeus2006,
+                _ => {
+                    return Err(PyValueError::new_err(format!(
+                        "delta_t must be 'builtin', 'espenak-meeus-2006', a number or a \
+                         DeltaTTable, got {delta_t_model:?}"
+                    )));
+                }
+            },
+            (Some(_), Some(_)) => {
+                return Err(PyValueError::new_err(
+                    "give a ΔT constant or a table, not both",
+                ));
+            }
+        };
+        let source = match (dut1, eop_table) {
+            (None, None) => Ut1Source::DeltaT(model),
+            (Some(v), None) if v.is_finite() => Ut1Source::Dut1(v),
+            (Some(v), None) => {
+                return Err(PyValueError::new_err(format!(
+                    "UT1 - UTC must be finite, got {v}"
+                )));
+            }
+            (None, Some((mjd, dut1, name))) => Ut1Source::Eop(Arc::new(
+                EopTable::new(mjd, dut1, name).map_err(|e| single_err(&e))?,
+            )),
+            (Some(_), Some(_)) => {
+                return Err(PyValueError::new_err(
+                    "give a UT1 - UTC constant or a table, not both",
+                ));
+            }
+        };
+        inner = inner
+            .with_ut1_source(source)
+            .with_delta_t_policy(if delta_t_extrapolation {
+                DeltaTPolicy::AllowExtrapolation
+            } else {
+                DeltaTPolicy::Strict
+            });
         Ok(PyTimeScales { inner })
     }
 
@@ -188,7 +293,31 @@ impl PyTimeScales {
             ("leap_seconds", r.leap_seconds),
             ("utc_policy", r.utc_policy),
             ("tdb", r.tdb),
+            ("ut1", r.ut1),
+            ("delta_t_policy", r.delta_t_policy),
         ])
+    }
+
+    /// ΔT in seconds and its regime code (see `REGIMES`).
+    fn delta_t<'py>(
+        &self,
+        py: Python<'py>,
+        jd1: In<'py>,
+        jd2: In<'py>,
+        scale_name: &str,
+    ) -> PyResult<(Out<'py>, Out<'py>)> {
+        let sc = scale(scale_name)?;
+        let ts = &self.inner;
+        let [a, b] = run(
+            py,
+            [&jd1, &jd2],
+            |[a, b]| {
+                let dt = ts.delta_t(Time::new(sc, JulianDate::new(a, b)?))?;
+                Ok([dt.seconds, f64::from(regime_code(dt.regime))])
+            },
+            to_py_err,
+        )?;
+        Ok((a, b))
     }
 
     fn convert<'py>(
@@ -300,6 +429,9 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(tdb_minus_tt, m)?)?;
     m.add("TimeError", m.py().get_type::<TimeError>())?;
     m.add("UtcRangeError", m.py().get_type::<UtcRangeError>())?;
+    m.add("DeltaTRangeError", m.py().get_type::<DeltaTRangeError>())?;
+    m.add("EopRangeError", m.py().get_type::<EopRangeError>())?;
+    m.add("DELTA_T_REGIMES", REGIMES)?;
     m.add_class::<PyTimeScales>()?;
     m.add(
         "GREGORIAN_REFORM_JDN",

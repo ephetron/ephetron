@@ -20,13 +20,27 @@ import numpy.typing as npt
 
 from ephetron import _core
 from ephetron._array import FloatArray, IntArray, flatten, shaped
-from ephetron._core import GREGORIAN_REFORM_JDN, TimeError, UtcRangeError
+from ephetron._core import (
+    DELTA_T_REGIMES,
+    GREGORIAN_REFORM_JDN,
+    DeltaTRangeError,
+    EopRangeError,
+    TimeError,
+    UtcRangeError,
+)
 
 __all__ = [
     "GREGORIAN_REFORM_JDN",
     "Calendar",
     "CalendarDateTime",
     "CalendarName",
+    "DeltaT",
+    "DeltaTModelName",
+    "DeltaTRangeError",
+    "DeltaTRegimeName",
+    "DeltaTTable",
+    "EopRangeError",
+    "EopTable",
     "ModelReport",
     "Scale",
     "ScaleName",
@@ -246,13 +260,20 @@ class Scale(str, Enum):
     """Terrestrial Time: TAI + 32.184 s."""
     TDB = "tdb"
     """Barycentric Dynamical Time: TT plus a periodic term under 1.7 ms."""
+    UT1 = "ut1"
+    """Universal Time, following the Earth's rotation."""
 
     def __str__(self) -> str:
         return self.value.upper()
 
 
-ScaleName: TypeAlias = Literal["utc", "tai", "tt", "tdb"]
+ScaleName: TypeAlias = Literal["utc", "tai", "tt", "tdb", "ut1"]
 UtcPolicyName: TypeAlias = Literal["error", "assume_no_new_leap_seconds"]
+DeltaTModelName: TypeAlias = Literal["builtin", "espenak-meeus-2006"]
+DeltaTRegimeName: TypeAlias = Literal[
+    "observed", "predicted", "reconstructed", "extrapolated", "user-supplied"
+]
+StrArray: TypeAlias = npt.NDArray[np.str_]
 
 J = TypeVar("J", float, FloatArray)
 
@@ -357,6 +378,47 @@ class ModelReport:
     """The policy for UTC beyond the table."""
     tdb: str
     """The TDB - TT model."""
+    ut1: str
+    """The source of UT1: the ΔT model (name and version) or UT1 - UTC."""
+    delta_t_policy: str
+    """Whether extrapolated ΔT is allowed."""
+
+
+@dataclass(frozen=True)
+class DeltaTTable:
+    """A user-supplied ΔT table: ``seconds`` at increasing Julian epochs
+    ``years`` (2000.0 + (JD(TT) - 2451545.0) / 365.25), interpolated with
+    4-point Lagrange polynomials. Dates outside it raise
+    :class:`DeltaTRangeError`."""
+
+    years: npt.ArrayLike
+    seconds: npt.ArrayLike
+    name: str = "user"
+
+
+@dataclass(frozen=True)
+class EopTable:
+    """A user-supplied table of UT1 - UTC (seconds) at 0h UTC on the days
+    ``mjd``, for example from the IERS EOP C04 series or Bulletin A.
+    Interpolated in UT1 - TAI with 4-point Lagrange polynomials; dates
+    outside it raise :class:`EopRangeError`."""
+
+    mjd: npt.ArrayLike
+    ut1_minus_utc: npt.ArrayLike
+    name: str = "user"
+
+
+R = TypeVar("R", str, StrArray)
+
+
+@dataclass(frozen=True)
+class DeltaT(Generic[F, R]):
+    """ΔT = TT - UT1 in seconds, and how each value was obtained."""
+
+    seconds: F
+    regime: R
+    """``"observed"``, ``"predicted"``, ``"reconstructed"``,
+    ``"extrapolated"`` or ``"user-supplied"``."""
 
 
 class TimeScales:
@@ -371,6 +433,16 @@ class TimeScales:
             the last TAI - UTC offset. UTC before 1960 always raises.
         leap_second_file: path to a newer IERS ``Leap_Second.dat`` to use
             instead of the built-in table.
+        delta_t: the ΔT model used for UT1: ``"builtin"`` (USNO
+            observations and predictions from 1973, the Morrison et al.
+            2021 spline from -720, documented extrapolations outside),
+            ``"espenak-meeus-2006"``, a constant in seconds, or a
+            :class:`DeltaTTable`.
+        delta_t_extrapolation: allow ΔT values outside the model's data
+            (before -720 or after USNO's predictions for ``"builtin"``).
+            By default they raise :class:`DeltaTRangeError`.
+        ut1_minus_utc: take UT1 from UT1 - UTC instead of ΔT: a constant in
+            seconds, or an :class:`EopTable`.
     """
 
     __slots__ = ("_core",)
@@ -380,12 +452,33 @@ class TimeScales:
         *,
         utc_beyond_table: UtcPolicyName = "error",
         leap_second_file: str | os.PathLike[str] | None = None,
+        delta_t: DeltaTModelName | float | DeltaTTable = "builtin",
+        delta_t_extrapolation: bool = False,
+        ut1_minus_utc: float | EopTable | None = None,
     ) -> None:
         text = None
         if leap_second_file is not None:
             with open(leap_second_file, encoding="utf-8") as f:
                 text = f.read()
-        self._core = _core.TimeScales(utc_beyond_table, text)
+        model = "builtin"
+        constant = None
+        table = None
+        if isinstance(delta_t, DeltaTTable):
+            table = (_float_list(delta_t.years), _float_list(delta_t.seconds), delta_t.name)
+        elif isinstance(delta_t, str):
+            model = delta_t
+        else:
+            constant = float(delta_t)
+        dut1 = None
+        eop = None
+        if isinstance(ut1_minus_utc, EopTable):
+            t = ut1_minus_utc
+            eop = (_float_list(t.mjd), _float_list(t.ut1_minus_utc), t.name)
+        elif ut1_minus_utc is not None:
+            dut1 = float(ut1_minus_utc)
+        self._core = _core.TimeScales(
+            utc_beyond_table, text, model, constant, table, delta_t_extrapolation, dut1, eop
+        )
 
     def describe(self) -> ModelReport:
         """The names and versions of the models in use."""
@@ -449,3 +542,24 @@ class TimeScales:
         shape, (a, b) = flatten(t.jd1, t.jd2)
         a, b = self._core.convert(a, b, t.scale.value, to.value)
         return Time._from_normalized(shaped(a, shape), shaped(b, shape), to)
+
+    @overload
+    def delta_t(self, t: Time[float]) -> DeltaT[float, str]: ...
+    @overload
+    def delta_t(self, t: Time[FloatArray]) -> DeltaT[FloatArray, StrArray]: ...
+    def delta_t(self, t: Time[Any]) -> DeltaT[Any, Any]:
+        """ΔT = TT - UT1 at ``t`` (any scale), and how it was obtained.
+
+        Raises :class:`DeltaTRangeError` for extrapolated values unless
+        ``delta_t_extrapolation=True``.
+        """
+        shape, (a, b) = flatten(t.jd1, t.jd2)
+        seconds, codes = self._core.delta_t(a, b, t.scale.value)
+        names = np.asarray(DELTA_T_REGIMES)[codes.astype(np.intp)]
+        if shape == ():
+            return DeltaT(float(seconds[0]), str(names[0]))
+        return DeltaT(seconds.reshape(shape), names.reshape(shape))
+
+
+def _float_list(values: npt.ArrayLike) -> list[float]:
+    return [float(v) for v in np.asarray(values, dtype=np.float64).reshape(-1)]

@@ -3,9 +3,19 @@
 from ephetron import time
 from ephetron._core import KernelError, SpkKernel, SpkSegment, __version__
 from ephetron.kernels import download, open_kernel
-from ephetron.time import Scale, Time, TimeError, TimeScales, UtcRangeError
+from ephetron.time import (
+    DeltaTRangeError,
+    EopRangeError,
+    Scale,
+    Time,
+    TimeError,
+    TimeScales,
+    UtcRangeError,
+)
 
 __all__ = [
+    "DeltaTRangeError",
+    "EopRangeError",
     "KernelError",
     "Scale",
     "SpkKernel",
