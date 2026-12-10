@@ -74,3 +74,12 @@ class TimeScales:
     def utc_to_calendar(
         self, jd1: FloatArray, jd2: FloatArray
     ) -> tuple[FloatArray, FloatArray, FloatArray, FloatArray, FloatArray, FloatArray]: ...
+
+def tdb_minus_tt(
+    jd1: FloatArray,
+    jd2: FloatArray,
+    ut: FloatArray,
+    elong: FloatArray,
+    u: FloatArray,
+    v: FloatArray,
+) -> FloatArray: ...

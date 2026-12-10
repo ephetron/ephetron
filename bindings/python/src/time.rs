@@ -187,6 +187,7 @@ impl PyTimeScales {
         BTreeMap::from([
             ("leap_seconds", r.leap_seconds),
             ("utc_policy", r.utc_policy),
+            ("tdb", r.tdb),
         ])
     }
 
@@ -271,7 +272,32 @@ impl PyTimeScales {
     }
 }
 
+/// TDB − TT in seconds (Fairhead & Bretagnon 1990, with topocentric terms).
+#[pyfunction]
+#[allow(clippy::too_many_arguments)]
+pub fn tdb_minus_tt<'py>(
+    py: Python<'py>,
+    jd1: In<'py>,
+    jd2: In<'py>,
+    ut: In<'py>,
+    elong: In<'py>,
+    u: In<'py>,
+    v: In<'py>,
+) -> PyResult<Out<'py>> {
+    let [out] = run(
+        py,
+        [&jd1, &jd2, &ut, &elong, &u, &v],
+        |[a, b, ut, elong, u, v]| {
+            let jd = JulianDate::new(a, b)?;
+            Ok([ephetron::time::tdb::tdb_minus_tt(jd, ut, elong, u, v)])
+        },
+        to_py_err,
+    )?;
+    Ok(out)
+}
+
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_function(wrap_pyfunction!(tdb_minus_tt, m)?)?;
     m.add("TimeError", m.py().get_type::<TimeError>())?;
     m.add("UtcRangeError", m.py().get_type::<UtcRangeError>())?;
     m.add_class::<PyTimeScales>()?;

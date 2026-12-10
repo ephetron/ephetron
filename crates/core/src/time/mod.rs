@@ -11,10 +11,14 @@
 //! - **TT** = TAI + 32.184 s exactly.
 //! - **UTC**: TAI minus a whole number of leap seconds since 1972, and a
 //!   rate-adjusted offset from 1960 to 1971 (see [`leap`]).
+//! - **TDB**, Barycentric Dynamical Time: TT plus a periodic difference of
+//!   at most about 1.7 ms (see [`tdb`]). JPL ephemerides use TDB.
 
 pub mod calendar;
 pub mod julian;
 pub mod leap;
+pub mod tdb;
+mod tdb_table;
 
 use std::fmt;
 use std::sync::Arc;
@@ -22,6 +26,7 @@ use std::sync::Arc;
 pub use calendar::{Calendar, CalendarDate, hms, seconds_of_day, weekday};
 pub use julian::JulianDate;
 pub use leap::{LeapSecondTable, UtcPolicy};
+pub use tdb::TdbModel;
 
 use julian::SECONDS_PER_DAY;
 
@@ -85,6 +90,8 @@ pub enum Scale {
     Tai,
     /// Terrestrial Time.
     Tt,
+    /// Barycentric Dynamical Time.
+    Tdb,
 }
 
 impl Scale {
@@ -95,6 +102,7 @@ impl Scale {
             Scale::Utc => "utc",
             Scale::Tai => "tai",
             Scale::Tt => "tt",
+            Scale::Tdb => "tdb",
         }
     }
 
@@ -108,6 +116,7 @@ impl Scale {
             "utc" => Ok(Scale::Utc),
             "tai" => Ok(Scale::Tai),
             "tt" => Ok(Scale::Tt),
+            "tdb" => Ok(Scale::Tdb),
             _ => Err(TimeError::InvalidInput(format!(
                 "unknown time scale {name:?}"
             ))),
@@ -148,6 +157,8 @@ pub struct ModelReport {
     pub leap_seconds: String,
     /// The policy for UTC beyond the table.
     pub utc_policy: String,
+    /// The TDB − TT model.
+    pub tdb: String,
 }
 
 /// The models and policies for converting between time scales.
@@ -157,6 +168,7 @@ pub struct ModelReport {
 pub struct TimeScales {
     leap_seconds: Arc<LeapSecondTable>,
     utc_policy: UtcPolicy,
+    tdb: TdbModel,
 }
 
 impl Default for TimeScales {
@@ -165,6 +177,7 @@ impl Default for TimeScales {
         TimeScales {
             leap_seconds: Arc::new(LeapSecondTable::builtin()),
             utc_policy: UtcPolicy::Strict,
+            tdb: TdbModel::default(),
         }
     }
 }
@@ -190,6 +203,19 @@ impl TimeScales {
         self
     }
 
+    /// Sets the TDB − TT model.
+    #[must_use]
+    pub fn with_tdb_model(mut self, model: TdbModel) -> Self {
+        self.tdb = model;
+        self
+    }
+
+    /// The TDB − TT model.
+    #[must_use]
+    pub fn tdb_model(&self) -> TdbModel {
+        self.tdb
+    }
+
     /// The leap-second table.
     #[must_use]
     pub fn leap_seconds(&self) -> &LeapSecondTable {
@@ -208,6 +234,7 @@ impl TimeScales {
         ModelReport {
             leap_seconds: self.leap_seconds.describe(),
             utc_policy: self.utc_policy.to_string(),
+            tdb: self.tdb.describe().to_owned(),
         }
     }
 
@@ -261,12 +288,13 @@ impl TimeScales {
         Ok(cur)
     }
 
-    /// One step towards `to` along the chain UTC — TAI — TT.
+    /// One step towards `to` along the chain UTC — TAI — TT — TDB.
     fn step(&self, t: Time, to: Scale) -> Result<Time, TimeError> {
         let rank = |s: Scale| match s {
             Scale::Utc => 0,
             Scale::Tai => 1,
             Scale::Tt => 2,
+            Scale::Tdb => 3,
         };
         let up = rank(to) > rank(t.scale);
         let jd = t.jd;
@@ -282,7 +310,23 @@ impl TimeScales {
                 Scale::Utc,
                 self.leap_seconds.tai_to_utc(jd, self.utc_policy)?,
             ),
-            (Scale::Tt, _) => Time::new(Scale::Tai, jd.add_days(-TT_MINUS_TAI / SECONDS_PER_DAY)?),
+            (Scale::Tt, false) => {
+                Time::new(Scale::Tai, jd.add_days(-TT_MINUS_TAI / SECONDS_PER_DAY)?)
+            }
+            (Scale::Tt, true) => {
+                let dt = self.tdb.tdb_minus_tt(jd);
+                Time::new(Scale::Tdb, jd.add_days(dt / SECONDS_PER_DAY)?)
+            }
+            (Scale::Tdb, _) => {
+                // Solve TT + (TDB − TT)(TT) = TDB: the second evaluation
+                // leaves an error far below 1e-15 s, so round trips are
+                // exact to rounding.
+                let tt0 = jd.add_days(-self.tdb.tdb_minus_tt(jd) / SECONDS_PER_DAY)?;
+                Time::new(
+                    Scale::Tt,
+                    jd.add_days(-self.tdb.tdb_minus_tt(tt0) / SECONDS_PER_DAY)?,
+                )
+            }
         })
     }
 }
@@ -302,6 +346,11 @@ mod tests {
         let back = ts.convert(tt, Scale::Utc).unwrap();
         assert!((back.jd.days_since(utc.jd) * 86_400.0).abs() < 1e-9);
         assert_eq!(ts.convert(tt, Scale::Tt).unwrap(), tt);
+        let tdb = ts.convert(utc, Scale::Tdb).unwrap();
+        let dt = tdb.jd.days_since(tt.jd) * 86_400.0;
+        assert!(dt.abs() < 1.7e-3 && dt != 0.0);
+        let back = ts.convert(tdb, Scale::Utc).unwrap();
+        assert!((back.jd.days_since(utc.jd) * 86_400.0).abs() < 1e-9);
     }
 
     #[test]
@@ -326,7 +375,7 @@ mod tests {
 
     #[test]
     fn scale_names() {
-        for s in [Scale::Utc, Scale::Tai, Scale::Tt] {
+        for s in [Scale::Utc, Scale::Tai, Scale::Tt, Scale::Tdb] {
             assert_eq!(Scale::from_name(s.name()).unwrap(), s);
         }
         assert_eq!(Scale::from_name("TT").unwrap(), Scale::Tt);

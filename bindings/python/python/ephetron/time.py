@@ -38,6 +38,7 @@ __all__ = [
     "calendar_from_jd",
     "jd_from_calendar",
     "normalize_jd",
+    "tdb_minus_tt",
 ]
 
 CalendarName: TypeAlias = Literal["gregorian", "julian", "mixed"]
@@ -192,6 +193,48 @@ def normalize_jd(
     return shaped(a, shape), shaped(b, shape)  # type: ignore[return-value]
 
 
+@overload
+def tdb_minus_tt(
+    jd1: float,
+    jd2: float = 0.0,
+    *,
+    ut: float = 0.0,
+    elong: float = 0.0,
+    u: float = 0.0,
+    v: float = 0.0,
+) -> float: ...
+@overload
+def tdb_minus_tt(
+    jd1: npt.ArrayLike,
+    jd2: npt.ArrayLike = 0.0,
+    *,
+    ut: npt.ArrayLike = 0.0,
+    elong: npt.ArrayLike = 0.0,
+    u: npt.ArrayLike = 0.0,
+    v: npt.ArrayLike = 0.0,
+) -> FloatArray: ...
+def tdb_minus_tt(
+    jd1: npt.ArrayLike,
+    jd2: npt.ArrayLike = 0.0,
+    *,
+    ut: npt.ArrayLike = 0.0,
+    elong: npt.ArrayLike = 0.0,
+    u: npt.ArrayLike = 0.0,
+    v: npt.ArrayLike = 0.0,
+) -> float | FloatArray:
+    """TDB - TT in seconds at the Julian date ``jd1 + jd2`` (TT or TDB).
+
+    The full Fairhead & Bretagnon (1990) series. With the defaults it is the
+    geocentric value used by :meth:`TimeScales.convert`. For an observer on
+    the Earth, give ``ut`` (UT1 as a fraction of a day), ``elong`` (east
+    longitude, radians), ``u`` (distance from the spin axis, km) and ``v``
+    (distance north of the equatorial plane, km); the topocentric terms are
+    at most about 2 microseconds.
+    """
+    shape, (a, b, ut_, el, u_, v_) = flatten(jd1, jd2, ut, elong, u, v)
+    return shaped(_core.tdb_minus_tt(a, b, ut_, el, u_, v_), shape)
+
+
 class Scale(str, Enum):
     """A time scale."""
 
@@ -201,12 +244,14 @@ class Scale(str, Enum):
     """International Atomic Time."""
     TT = "tt"
     """Terrestrial Time: TAI + 32.184 s."""
+    TDB = "tdb"
+    """Barycentric Dynamical Time: TT plus a periodic term under 1.7 ms."""
 
     def __str__(self) -> str:
         return self.value.upper()
 
 
-ScaleName: TypeAlias = Literal["utc", "tai", "tt"]
+ScaleName: TypeAlias = Literal["utc", "tai", "tt", "tdb"]
 UtcPolicyName: TypeAlias = Literal["error", "assume_no_new_leap_seconds"]
 
 J = TypeVar("J", float, FloatArray)
@@ -310,6 +355,8 @@ class ModelReport:
     """The leap-second table and its expiry."""
     utc_policy: str
     """The policy for UTC beyond the table."""
+    tdb: str
+    """The TDB - TT model."""
 
 
 class TimeScales:
