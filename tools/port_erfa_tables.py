@@ -84,6 +84,59 @@ OUTPUTS = (
             ),
         ),
     ),
+    Output(
+        "crates/core/src/earth/cio_tables.rs",
+        "eraS06",
+        (
+            Table(
+                "s06.c",
+                "sp",
+                "S06_POLYNOMIAL",
+                ("f64",),
+                "Polynomial part of s + XY/2, coefficients of t^0 ... t^5 (arcsec).",
+            ),
+            Table(
+                "s06.c",
+                "s0",
+                "S06_T0",
+                ("i8",) * 8 + ("f64", "f64"),
+                "Periodic terms of s + XY/2 multiplying t^0: multipliers of l, l', F, D,\n"
+                "/// Om, L(Venus), L(Earth), pA; sine and cosine coefficients (arcsec).",
+            ),
+            Table(
+                "s06.c",
+                "s1",
+                "S06_T1",
+                ("i8",) * 8 + ("f64", "f64"),
+                "Periodic terms of s + XY/2 multiplying t^1: multipliers of l, l', F, D,\n"
+                "/// Om, L(Venus), L(Earth), pA; sine and cosine coefficients (arcsec).",
+            ),
+            Table(
+                "s06.c",
+                "s2",
+                "S06_T2",
+                ("i8",) * 8 + ("f64", "f64"),
+                "Periodic terms of s + XY/2 multiplying t^2: multipliers of l, l', F, D,\n"
+                "/// Om, L(Venus), L(Earth), pA; sine and cosine coefficients (arcsec).",
+            ),
+            Table(
+                "s06.c",
+                "s3",
+                "S06_T3",
+                ("i8",) * 8 + ("f64", "f64"),
+                "Periodic terms of s + XY/2 multiplying t^3: multipliers of l, l', F, D,\n"
+                "/// Om, L(Venus), L(Earth), pA; sine and cosine coefficients (arcsec).",
+            ),
+            Table(
+                "s06.c",
+                "s4",
+                "S06_T4",
+                ("i8",) * 8 + ("f64", "f64"),
+                "Periodic terms of s + XY/2 multiplying t^4: multipliers of l, l', F, D,\n"
+                "/// Om, L(Venus), L(Earth), pA; sine and cosine coefficients (arcsec).",
+            ),
+        ),
+    ),
 )
 
 NUMBER = re.compile(r"[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?")
@@ -91,9 +144,7 @@ NUMBER = re.compile(r"[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?")
 
 def c_array_body(source: str, name: str) -> str:
     """The text between the braces of the initialiser of array `name`."""
-    m = re.search(
-        r"\b" + re.escape(name) + r"\s*\[[^]]*\](?:\s*\[[^]]*\])?\s*=\s*\{", source
-    )
+    m = re.search(r"\b" + re.escape(name) + r"\s*\[[^]]*\](?:\s*\[[^]]*\])?\s*=\s*\{", source)
     if m is None:
         raise SystemExit(f"array {name} not found")
     depth, i = 1, m.end()
@@ -120,11 +171,17 @@ def render_table(src_dir: Path, t: Table) -> str:
     numbers = NUMBER.findall(c_array_body(source, t.c_name))
     width = len(t.fields)
     if len(numbers) % width:
-        raise SystemExit(
-            f"{t.c_name}: {len(numbers)} numbers, not a multiple of {width}"
-        )
+        raise SystemExit(f"{t.c_name}: {len(numbers)} numbers, not a multiple of {width}")
     rows = [numbers[i : i + width] for i in range(0, len(numbers), width)]
     homogeneous = len(set(t.fields)) == 1
+    if width == 1:
+        lines = [
+            f"/// {t.doc}",
+            f"pub(crate) static {t.rust_name}: [{t.fields[0]}; {len(rows)}] = [",
+        ]
+        lines += [f"    {rust_literal(row[0], t.fields[0])}," for row in rows]
+        lines.append("];")
+        return "\n".join(lines)
     if homogeneous:
         ty = f"[[{t.fields[0]}; {width}]; {len(rows)}]"
         open_, close = "[", "]"

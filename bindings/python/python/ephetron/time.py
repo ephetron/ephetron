@@ -28,6 +28,7 @@ from ephetron._core import (
     TimeError,
     UtcRangeError,
 )
+from ephetron.earth import NutationModelName
 
 __all__ = [
     "GREGORIAN_REFORM_JDN",
@@ -382,6 +383,10 @@ class ModelReport:
     """The source of UT1: the ΔT model (name and version) or UT1 - UTC."""
     delta_t_policy: str
     """Whether extrapolated ΔT is allowed."""
+    precession: str
+    """The precession model (for sidereal time)."""
+    nutation: str
+    """The nutation model (for apparent sidereal time)."""
 
 
 @dataclass(frozen=True)
@@ -443,6 +448,10 @@ class TimeScales:
             By default they raise :class:`DeltaTRangeError`.
         ut1_minus_utc: take UT1 from UT1 - UTC instead of ΔT: a constant in
             seconds, or an :class:`EopTable`.
+        nutation: the nutation model for apparent sidereal time:
+            ``"iau2000a"`` (default; with the IAU 2006 adjustments) or
+            ``"iau2000b"`` (abridged: pole within about 1 mas of
+            2000A, GAST within a few mas).
     """
 
     __slots__ = ("_core",)
@@ -455,6 +464,7 @@ class TimeScales:
         delta_t: DeltaTModelName | float | DeltaTTable = "builtin",
         delta_t_extrapolation: bool = False,
         ut1_minus_utc: float | EopTable | None = None,
+        nutation: NutationModelName = "iau2000a",
     ) -> None:
         text = None
         if leap_second_file is not None:
@@ -477,7 +487,15 @@ class TimeScales:
         elif ut1_minus_utc is not None:
             dut1 = float(ut1_minus_utc)
         self._core = _core.TimeScales(
-            utc_beyond_table, text, model, constant, table, delta_t_extrapolation, dut1, eop
+            utc_beyond_table,
+            text,
+            model,
+            constant,
+            table,
+            delta_t_extrapolation,
+            dut1,
+            eop,
+            nutation,
         )
 
     def describe(self) -> ModelReport:
@@ -542,6 +560,46 @@ class TimeScales:
         shape, (a, b) = flatten(t.jd1, t.jd2)
         a, b = self._core.convert(a, b, t.scale.value, to.value)
         return Time._from_normalized(shaped(a, shape), shaped(b, shape), to)
+
+    @overload
+    def earth_rotation_angle(self, t: Time[float]) -> float: ...
+    @overload
+    def earth_rotation_angle(self, t: Time[FloatArray]) -> FloatArray: ...
+    def earth_rotation_angle(self, t: Time[Any]) -> Any:
+        """Earth rotation angle (IAU 2000), radians in [0, 2π), at ``t``
+        (any scale; converted to UT1)."""
+        return self._angle(t, "era")
+
+    @overload
+    def gmst(self, t: Time[float]) -> float: ...
+    @overload
+    def gmst(self, t: Time[FloatArray]) -> FloatArray: ...
+    def gmst(self, t: Time[Any]) -> Any:
+        """Greenwich mean sidereal time (IAU 2006), radians in [0, 2π), at
+        ``t`` (any scale; uses UT1 and TT)."""
+        return self._angle(t, "gmst")
+
+    @overload
+    def gast(self, t: Time[float]) -> float: ...
+    @overload
+    def gast(self, t: Time[FloatArray]) -> FloatArray: ...
+    def gast(self, t: Time[Any]) -> Any:
+        """Greenwich apparent sidereal time, radians in [0, 2π), at ``t``
+        (any scale): IAU 2006 precession with this object's nutation model,
+        computed as ERA minus the equation of the origins."""
+        return self._angle(t, "gast")
+
+    @overload
+    def equation_of_equinoxes(self, t: Time[float]) -> float: ...
+    @overload
+    def equation_of_equinoxes(self, t: Time[FloatArray]) -> FloatArray: ...
+    def equation_of_equinoxes(self, t: Time[Any]) -> Any:
+        """GAST - GMST, radians in [-π, π), at ``t`` (any scale)."""
+        return self._angle(t, "ee")
+
+    def _angle(self, t: Time[Any], kind: str) -> Any:
+        shape, (a, b) = flatten(t.jd1, t.jd2)
+        return shaped(self._core.angle(a, b, t.scale.value, kind), shape)
 
     @overload
     def delta_t(self, t: Time[float]) -> DeltaT[float, str]: ...

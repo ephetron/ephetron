@@ -34,7 +34,8 @@ def nutation(
     TT Julian date ``jd1 + jd2``.
 
     ``"iau2000a"`` is IAU 2000A with the IAU 2006 adjustments (as ERFA's
-    eraNut06a); ``"iau2000b"`` is the abridged IAU 2000B series (1 mas).
+    eraNut06a); ``"iau2000b"`` is the abridged IAU 2000B series: it places the
+    pole within about 1 mas of 2000A over 1995-2050 (Δψ within 2.5 mas).
     """
     shape, (a, b) = flatten(jd1, jd2)
     dpsi, deps = _core.nutation(a, b, model)

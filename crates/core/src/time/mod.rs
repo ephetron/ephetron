@@ -37,6 +37,8 @@ pub use ut1::{EopTable, Ut1Source};
 
 use julian::{MJD_ZERO, SECONDS_PER_DAY};
 
+use crate::earth::{NutationModel, sidereal};
+
 /// TT − TAI in seconds (IAU 1991 Resolution A4; IERS Conventions 2010,
 /// eq. 10.1).
 pub const TT_MINUS_TAI: f64 = 32.184;
@@ -212,6 +214,10 @@ pub struct ModelReport {
     pub ut1: String,
     /// The policy for extrapolated ΔT.
     pub delta_t_policy: String,
+    /// The precession model.
+    pub precession: String,
+    /// The nutation model.
+    pub nutation: String,
 }
 
 /// The models and policies for converting between time scales.
@@ -224,6 +230,7 @@ pub struct TimeScales {
     tdb: TdbModel,
     ut1: Ut1Source,
     delta_t_policy: DeltaTPolicy,
+    nutation: NutationModel,
 }
 
 impl Default for TimeScales {
@@ -235,6 +242,7 @@ impl Default for TimeScales {
             tdb: TdbModel::default(),
             ut1: Ut1Source::default(),
             delta_t_policy: DeltaTPolicy::Strict,
+            nutation: NutationModel::default(),
         }
     }
 }
@@ -299,6 +307,19 @@ impl TimeScales {
         self.delta_t_policy
     }
 
+    /// Sets the nutation model (used for apparent sidereal time).
+    #[must_use]
+    pub fn with_nutation(mut self, model: NutationModel) -> Self {
+        self.nutation = model;
+        self
+    }
+
+    /// The nutation model.
+    #[must_use]
+    pub fn nutation(&self) -> NutationModel {
+        self.nutation
+    }
+
     /// The leap-second table.
     #[must_use]
     pub fn leap_seconds(&self) -> &LeapSecondTable {
@@ -323,6 +344,8 @@ impl TimeScales {
                 DeltaTPolicy::Strict => "strict".to_owned(),
                 DeltaTPolicy::AllowExtrapolation => "allow extrapolation".to_owned(),
             },
+            precession: "IAU 2006 (P03)".to_owned(),
+            nutation: self.nutation.describe().to_owned(),
         }
     }
 
@@ -399,6 +422,55 @@ impl TimeScales {
             seconds: tt.jd.days_since(ut1.jd) * SECONDS_PER_DAY,
             regime: DeltaTRegime::UserSupplied,
         })
+    }
+
+    /// Earth rotation angle (IAU 2000), radians in [0, 2π), at `t`.
+    ///
+    /// # Errors
+    ///
+    /// As [`TimeScales::convert`] to UT1.
+    pub fn earth_rotation_angle(&self, t: Time) -> Result<f64, TimeError> {
+        Ok(sidereal::earth_rotation_angle(
+            self.convert(t, Scale::Ut1)?.jd,
+        ))
+    }
+
+    /// Greenwich mean sidereal time (IAU 2006), radians in [0, 2π), at `t`.
+    ///
+    /// # Errors
+    ///
+    /// As [`TimeScales::convert`] to UT1 and TT.
+    pub fn gmst(&self, t: Time) -> Result<f64, TimeError> {
+        let (ut1, tt) = self.ut1_and_tt(t)?;
+        Ok(sidereal::gmst(ut1, tt))
+    }
+
+    /// Greenwich apparent sidereal time (IAU 2006 precession and this
+    /// value's nutation model), radians in [0, 2π), at `t`.
+    ///
+    /// # Errors
+    ///
+    /// As [`TimeScales::convert`] to UT1 and TT.
+    pub fn gast(&self, t: Time) -> Result<f64, TimeError> {
+        let (ut1, tt) = self.ut1_and_tt(t)?;
+        Ok(sidereal::gast(ut1, tt, self.nutation))
+    }
+
+    /// The equation of the equinoxes, GAST − GMST, radians in [−π, π).
+    ///
+    /// # Errors
+    ///
+    /// As [`TimeScales::convert`] to UT1 and TT.
+    pub fn equation_of_equinoxes(&self, t: Time) -> Result<f64, TimeError> {
+        let (ut1, tt) = self.ut1_and_tt(t)?;
+        Ok(sidereal::equation_of_equinoxes(ut1, tt, self.nutation))
+    }
+
+    fn ut1_and_tt(&self, t: Time) -> Result<(JulianDate, JulianDate), TimeError> {
+        Ok((
+            self.convert(t, Scale::Ut1)?.jd,
+            self.convert(t, Scale::Tt)?.jd,
+        ))
     }
 
     /// Whether `scale` converts to and from TAI without passing through TT.
@@ -599,6 +671,28 @@ mod tests {
         let back = lenient.convert(ut1, Scale::Tt).unwrap();
         assert!((back.jd.days_since(old.jd) * 86_400.0).abs() < 1e-9);
         assert!(lenient.describe().ut1.contains("ephetron-"));
+    }
+
+    #[test]
+    fn sidereal_time() {
+        // ERFA t_gst06a: UT1 = TT = MJD 53736.0 → 1.754166137675019159.
+        let ts = TimeScales::new().with_ut1_source(Ut1Source::DeltaT(DeltaTModel::Constant(0.0)));
+        let t = Time::new(Scale::Tt, JulianDate::new(2_400_000.5, 53_736.0).unwrap());
+        assert!((ts.gast(t).unwrap() - 1.754166137675019159).abs() < 1e-12);
+        assert!((ts.gmst(t).unwrap() - 1.754174971870091203).abs() < 1e-12);
+        let ee = ts.equation_of_equinoxes(t).unwrap();
+        assert!((ee - -0.8834195072043790156e-5).abs() < 1e-15);
+        let b = ts
+            .clone()
+            .with_nutation(NutationModel::Iau2000B)
+            .gast(t)
+            .unwrap();
+        // GAST from 2000B differs from 2000A by Δ(Δψ) cos ε: a few mas.
+        assert!((b - ts.gast(t).unwrap()).abs() < 1e-8);
+        assert_eq!(
+            ts.describe().nutation,
+            "IAU 2000A, with IAU 2006 adjustments"
+        );
     }
 
     #[test]

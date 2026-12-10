@@ -12,8 +12,10 @@
 //!   981 (2006), eq. 5), as IAU 2006 Resolution B1 prescribes.
 //! - IAU 2000B: the abridged series of D. D. McCarthy & B. J. Luzum,
 //!   *Celest. Mech. Dyn. Astron.* 85, 37 (2003): 77 luni-solar terms and a
-//!   fixed offset in place of the planetary terms. It agrees with 2000A to
-//!   1 mas over 1995–2050.
+//!   fixed offset in place of the planetary terms (the Luzum 2001 values,
+//!   for the rigorous bias-precession-nutation method). It places the pole
+//!   within about 1 mas of 2000A over 1995–2050; Δψ itself differs by up
+//!   to about 2.5 mas, so GAST differs by up to about 2.3 mas (Δψ cos ε).
 #![allow(clippy::doc_markdown)] // author names such as McCarthy
 
 use super::consts::{D2PI, DAS2R, DMAS2R, TURNAS};
@@ -31,7 +33,7 @@ pub enum NutationModel {
     /// IAU 2000A with the IAU 2006 (P03) adjustments.
     #[default]
     Iau2000A,
-    /// IAU 2000B (abridged; 1 mas).
+    /// IAU 2000B (abridged; pole within about 1 mas of 2000A).
     Iau2000B,
 }
 

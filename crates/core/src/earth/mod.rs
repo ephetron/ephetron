@@ -3,9 +3,16 @@
 //!
 //! Angles are in radians. Dates are TT unless stated otherwise.
 
+pub mod cio;
+mod cio_tables;
 pub mod fundamental;
+mod matrix;
 pub mod nutation;
 mod nutation_tables;
+pub mod precession;
+pub mod sidereal;
+
+pub use matrix::Matrix3;
 
 pub use nutation::{Nutation, NutationModel};
 

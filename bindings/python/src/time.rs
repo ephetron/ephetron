@@ -209,6 +209,7 @@ impl PyTimeScales {
         delta_t_extrapolation=false,
         dut1=None,
         eop_table=None,
+        nutation="iau2000a",
     ))]
     #[allow(clippy::too_many_arguments)]
     fn new(
@@ -220,6 +221,7 @@ impl PyTimeScales {
         delta_t_extrapolation: bool,
         dut1: Option<f64>,
         eop_table: Option<(Vec<f64>, Vec<f64>, String)>,
+        nutation: &str,
     ) -> PyResult<Self> {
         let policy = match utc_policy {
             "error" => UtcPolicy::Strict,
@@ -279,6 +281,7 @@ impl PyTimeScales {
         };
         inner = inner
             .with_ut1_source(source)
+            .with_nutation(crate::earth::nutation_model(nutation)?)
             .with_delta_t_policy(if delta_t_extrapolation {
                 DeltaTPolicy::AllowExtrapolation
             } else {
@@ -295,7 +298,37 @@ impl PyTimeScales {
             ("tdb", r.tdb),
             ("ut1", r.ut1),
             ("delta_t_policy", r.delta_t_policy),
+            ("precession", r.precession),
+            ("nutation", r.nutation),
         ])
+    }
+
+    /// An Earth rotation angle, radians: `kind` is "era", "gmst", "gast"
+    /// or "ee" (equation of the equinoxes).
+    fn angle<'py>(
+        &self,
+        py: Python<'py>,
+        jd1: In<'py>,
+        jd2: In<'py>,
+        scale_name: &str,
+        kind: &str,
+    ) -> PyResult<Out<'py>> {
+        let sc = scale(scale_name)?;
+        let f: fn(&TimeScales, Time) -> Result<f64, CoreTimeError> = match kind {
+            "era" => TimeScales::earth_rotation_angle,
+            "gmst" => TimeScales::gmst,
+            "gast" => TimeScales::gast,
+            "ee" => TimeScales::equation_of_equinoxes,
+            _ => return Err(PyValueError::new_err(format!("unknown angle {kind:?}"))),
+        };
+        let ts = &self.inner;
+        let [a] = run(
+            py,
+            [&jd1, &jd2],
+            |[a, b]| Ok([f(ts, Time::new(sc, JulianDate::new(a, b)?))?]),
+            to_py_err,
+        )?;
+        Ok(a)
     }
 
     /// ΔT in seconds and its regime code (see `REGIMES`).

@@ -117,9 +117,7 @@ def main() -> None:
     inside = (tt_all >= xs[0]) & (tt_all <= xs[-1])
     err = np.abs(lagrange4(xs, ys, tt_all[inside]) - dt_all[inside]).max()
     if err > MAX_SAMPLING_ERROR_S:
-        raise SystemExit(
-            f"5-day sampling error {err * 1e3:.3f} ms exceeds the documented bound"
-        )
+        raise SystemExit(f"5-day sampling error {err * 1e3:.3f} ms exceeds the documented bound")
 
     # Slope for the continuation after the last sample: least squares over
     # the last ten years of samples (s per Julian year).

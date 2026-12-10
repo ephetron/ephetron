@@ -71,7 +71,9 @@ class TimeScales:
         delta_t_extrapolation: bool = False,
         dut1: float | None = None,
         eop_table: tuple[list[float], list[float], str] | None = None,
+        nutation: str = "iau2000a",
     ) -> None: ...
+    def angle(self, jd1: FloatArray, jd2: FloatArray, scale_name: str, kind: str) -> FloatArray: ...
     def delta_t(
         self, jd1: FloatArray, jd2: FloatArray, scale_name: str
     ) -> tuple[FloatArray, FloatArray]: ...
