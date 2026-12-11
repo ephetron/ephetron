@@ -71,7 +71,7 @@ CorrectionsName: TypeAlias = Literal["apparent", "astrometric", "geometric"]
 PlanetCenterName: TypeAlias = Literal["barycenter", "body"]
 LunarPointName: TypeAlias = Literal["mean-node", "true-node", "mean-apogee", "osculating-apogee"]
 AyanamsaName: TypeAlias = Literal[
-    "lahiri", "krishnamurti", "raman", "fagan-bradley", "yukteshwar", "true-chitra"
+    "lahiri", "krishnamurti", "new-kp", "raman", "fagan-bradley", "yukteshwar", "true-chitra"
 ]
 KernelSource: TypeAlias = "str | os.PathLike[str] | SpkKernel"
 
@@ -402,10 +402,12 @@ class Ephemeris:
         """The ayanamsa at ``t``, from the mean and the true equinox of date.
 
         Built-in names: ``"lahiri"`` (23°15'00" on 1956-03-21, Calendar
-        Reform Committee), ``"fagan-bradley"`` (24°02'31.36" at B1950.0),
-        both carried with IAU 2006 precession; ``"krishnamurti"`` (zero in
-        291, 50.2388475"/yr), ``"raman"`` (zero in 397, 50 1/3"/yr),
-        ``"yukteshwar"`` (20°54'36" in 1894, 54"/yr), linear as defined;
+        Reform Committee), ``"fagan-bradley"`` (24°02'31.36" at B1950.0)
+        and ``"krishnamurti"`` (zero on 291-03-23, KP), all carried with
+        IAU 2006 precession; ``"new-kp"`` (22°22'30" on 1900-04-15 +
+        50.2388475" T + 0.000111" T², T in years; KP & Astrology Year Book
+        2003); ``"raman"`` (zero in 397, 50 1/3"/yr) and ``"yukteshwar"``
+        (20°54'36" at the 1894 vernal equinox, 54"/yr), linear as defined;
         ``"true-chitra"`` (Spica's apparent longitude minus 180°).
         """
         shape, (a, b) = flatten(t.jd1, t.jd2)

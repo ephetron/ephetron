@@ -6,7 +6,7 @@
 //! or equally the longitude in the mean ecliptic of date minus the mean
 //! ayanamsa. The two values differ by the nutation in longitude Δψ.
 //!
-//! Each named ayanamsa is one of three kinds of definition
+//! Each named ayanamsa is one of four kinds of definition
 //! ([`AyanamsaDefinition`]):
 //!
 //! - **Precessing**: a value at a reference epoch, carried to other dates
@@ -17,12 +17,15 @@
 //! - **Linear**: a constant rate from a zero year, as the definition
 //!   itself states (ayanamsa = rate × (year − zero year), with the year as a
 //!   Julian epoch, 2000.0 + (JD(TT) − 2451545.0)/365.25).
+//! - **Quadratic**: a value at a reference epoch plus a rate and an
+//!   acceleration in Julian years since that epoch, as the definition
+//!   states it.
 //! - **Star**: a star held at a fixed sidereal longitude; the ayanamsa is
 //!   the star's apparent longitude (true ecliptic of date) less that
 //!   longitude.
 //!
-//! These give the mean ayanamsa (from the mean equinox) for the first two
-//! kinds and the true one for the third; the other is obtained with Δψ.
+//! These give the mean ayanamsa (from the mean equinox) for the first three
+//! kinds and the true one for the star kind; the other is obtained with Δψ.
 
 use crate::earth::consts::DAS2R;
 use crate::ephemeris::{Ephemeris, EphemerisError, Frame};
@@ -49,6 +52,18 @@ pub enum AyanamsaDefinition {
         /// Rate, radians per Julian year.
         rate: f64,
     },
+    /// `value + rate·T + acceleration·T²` (radians), with `T` the Julian
+    /// years since `epoch_jd` (TT).
+    Quadratic {
+        /// Reference epoch, Julian date (TT).
+        epoch_jd: f64,
+        /// Mean ayanamsa at the epoch, radians.
+        value: f64,
+        /// Rate, radians per Julian year.
+        rate: f64,
+        /// Coefficient of `T²`, radians per Julian year squared.
+        acceleration: f64,
+    },
     /// `star` held at sidereal `longitude` (radians).
     Star {
         /// The reference star.
@@ -67,6 +82,10 @@ pub struct Ayanamsa {
     pub definition: AyanamsaDefinition,
 }
 
+/// The vernal equinox of 1894, Julian date (TT): the Sun's apparent
+/// longitude in the true ecliptic of date is 0 (DE440s).
+const YUKTESHWAR_EPOCH_JD: f64 = 2412908.1245;
+
 /// Arcseconds to radians, and degrees-minutes-seconds to radians.
 fn dms(d: f64, m: f64, s: f64) -> f64 {
     (d * 3600.0 + m * 60.0 + s) * DAS2R
@@ -74,9 +93,10 @@ fn dms(d: f64, m: f64, s: f64) -> f64 {
 
 impl Ayanamsa {
     /// The names of the built-in ayanamsas.
-    pub const NAMES: [&'static str; 6] = [
+    pub const NAMES: [&'static str; 7] = [
         "lahiri",
         "krishnamurti",
+        "new-kp",
         "raman",
         "fagan-bradley",
         "yukteshwar",
@@ -111,15 +131,38 @@ impl Ayanamsa {
         }
     }
 
-    /// Krishnamurti (KP): zero in 291 at 50.2388475″ a year (K. S.
-    /// Krishnamurti, *Krishnamurti Padhdhati*, Reader I).
+    /// Krishnamurti (KP): zero on 291 March 23 (Julian calendar), 0h
+    /// (taken as TT), carried with IAU 2006 precession. K. S. Krishnamurti
+    /// (*Krishnamurti Padhdhati*, Reader I) gives 291 as the year of zero
+    /// ayanamsa with Newcomb's rate of 50.2388475″ a year; counting from
+    /// 291 at that constant rate gives 22°27′ in 1900, about 5′ above the
+    /// Reader's own table (22°22′), while the varying precession rate gives
+    /// 22°23′. The date in March is that of the New KP definition
+    /// ([`Ayanamsa::new_kp`]).
     #[must_use]
     pub fn krishnamurti() -> Self {
         Ayanamsa {
             name: "krishnamurti".to_owned(),
-            definition: AyanamsaDefinition::Linear {
-                zero_year: 291.0,
+            definition: AyanamsaDefinition::Precessing {
+                epoch_jd: 1827426.5,
+                value: 0.0,
+            },
+        }
+    }
+
+    /// New KP: 22°22′30″ on 1900 April 15, 0h (taken as TT), plus
+    /// 50.2388475″ T + 0.000111″ T², T in Julian years since then
+    /// (K. Balachandran, *KP & Astrology Year Book* 2003, after M. G.
+    /// Nair); zero on 291 March 23.
+    #[must_use]
+    pub fn new_kp() -> Self {
+        Ayanamsa {
+            name: "new-kp".to_owned(),
+            definition: AyanamsaDefinition::Quadratic {
+                epoch_jd: 2415124.5,
+                value: dms(22.0, 22.0, 30.0),
                 rate: 50.2388475 * DAS2R,
+                acceleration: 0.000111 * DAS2R,
             },
         }
     }
@@ -137,15 +180,20 @@ impl Ayanamsa {
         }
     }
 
-    /// Sri Yukteshwar: 20°54′36″ in 1894 at 54″ a year (Sri Yukteswar
-    /// Giri, *The Holy Science*, 1894), i.e. zero in 500.
+    /// Sri Yukteshwar: 20°54′36″ at the vernal equinox of 1894 at 54″ a
+    /// year. Sri Yukteswar Giri (*The Holy Science*, 1894) places "the
+    /// Vernal Equinox at spring in the year 1894" 20°54′36″ from the first
+    /// point of Aries, 1394 years after the two coincided (54.0″ a year),
+    /// i.e. zero in 500. The equinox, 1894 March 20 at 14:59 TT
+    /// (JD 2412908.1245), is computed from DE440s.
     #[must_use]
     pub fn yukteshwar() -> Self {
         let rate = 54.0 * DAS2R;
+        let epoch = 2000.0 + (YUKTESHWAR_EPOCH_JD - J2000) / 365.25;
         Ayanamsa {
             name: "yukteshwar".to_owned(),
             definition: AyanamsaDefinition::Linear {
-                zero_year: 1894.0 - dms(20.0, 54.0, 36.0) / rate,
+                zero_year: epoch - dms(20.0, 54.0, 36.0) / rate,
                 rate,
             },
         }
@@ -173,6 +221,7 @@ impl Ayanamsa {
         Ok(match name {
             "lahiri" => Self::lahiri(),
             "krishnamurti" => Self::krishnamurti(),
+            "new-kp" => Self::new_kp(),
             "raman" => Self::raman(),
             "fagan-bradley" => Self::fagan_bradley(),
             "yukteshwar" => Self::yukteshwar(),
@@ -228,6 +277,15 @@ impl Ephemeris {
                 let year = 2000.0 + tc * 100.0;
                 rate * (year - zero_year)
             }
+            AyanamsaDefinition::Quadratic {
+                epoch_jd,
+                value,
+                rate,
+                acceleration,
+            } => {
+                let years = ((tt.jd1() - epoch_jd) + tt.jd2()) / 365.25;
+                value + (rate + acceleration * years) * years
+            }
             AyanamsaDefinition::Star { star, longitude } => {
                 let p = self.star_position(
                     star,
@@ -266,7 +324,39 @@ mod tests {
         let AyanamsaDefinition::Linear { zero_year, .. } = Ayanamsa::yukteshwar().definition else {
             panic!()
         };
-        assert!((zero_year - 500.0).abs() < 1e-9);
+        // 1394 years before the 1894 vernal equinox (1894.218).
+        assert!((zero_year - 500.218).abs() < 1e-3, "{zero_year}");
+    }
+
+    #[test]
+    fn new_kp_matches_its_table() {
+        // KP & Astrology Year Book: 23°46′01″ on 2000 January 1 (to the
+        // second); the definition gives 23°46′00.4″.
+        let at = |jd: f64| {
+            let AyanamsaDefinition::Quadratic {
+                epoch_jd,
+                value,
+                rate,
+                acceleration,
+            } = Ayanamsa::new_kp().definition
+            else {
+                panic!()
+            };
+            let y = (jd - epoch_jd) / 365.25;
+            value + (rate + acceleration * y) * y
+        };
+        let v = at(2451544.5) / DAS2R;
+        assert!((v - dms(23.0, 46.0, 1.0) / DAS2R).abs() < 1.0, "{v}");
+    }
+
+    #[test]
+    fn krishnamurti_near_new_kp() {
+        // Zero in 291 with IAU 2006 precession: 22°23′ in 1900, within a
+        // minute of New KP's 22°22′30″ (1900 April 15).
+        let jd = 2415124.5;
+        let v = general_precession(centuries(jd)) - general_precession(centuries(1827426.5));
+        let diff = (v - dms(22.0, 22.0, 30.0)) / DAS2R;
+        assert!(diff.abs() < 60.0, "{diff}");
     }
 
     #[test]

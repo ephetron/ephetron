@@ -203,7 +203,12 @@ def test_general_precession_matches_erfa(eph: Ephemeris) -> None:
 
 @pytest.mark.parametrize(
     ("name", "epoch_jd", "dms"),
-    [("lahiri", 2435553.5, (23, 15, 0.0)), ("fagan-bradley", 2433282.42345905, (24, 2, 31.36))],
+    [
+        ("lahiri", 2435553.5, (23, 15, 0.0)),
+        ("fagan-bradley", 2433282.42345905, (24, 2, 31.36)),
+        ("krishnamurti", 1827426.5, (0, 0, 0.0)),
+        ("new-kp", 2415124.5, (22, 22, 30.0)),
+    ],
 )
 def test_precessing_ayanamsas_at_their_epoch(
     eph: Ephemeris, name: Any, epoch_jd: float, dms: tuple[int, int, float]
@@ -215,19 +220,34 @@ def test_precessing_ayanamsas_at_their_epoch(
 
 def test_linear_ayanamsas(eph: Ephemeris) -> None:
     """Raman's own worked example: 1935 gives (1935 - 397) * 50 1/3" =
-    21°30'12.7"; Yukteshwar gives 20°54'36" in 1894 by definition."""
+    21°30'12.7"; Yukteshwar gives 20°54'36" at the 1894 vernal equinox by
+    definition."""
 
     def at_year(year: float) -> Time[float]:
         return Time(J2000 + (year - 2000.0) * 365.25, scale="tt")
 
     raman = eph.ayanamsa("raman", at_year(1935.0)).mean
     assert abs(raman - 1538 * (50 + 1 / 3) * AS) <= 1e-9
-    yuk = eph.ayanamsa("yukteshwar", at_year(1894.0)).mean
+    equinox = Time(2412908.1245, scale="tt")
+    sun = eph.position("sun", equinox, frame="true-ecliptic-of-date").longitude
+    assert abs(wrap(sun)) <= 0.5 * AS
+    yuk = eph.ayanamsa("yukteshwar", equinox).mean
     assert abs(yuk - np.radians(20 + 54 / 60 + 36 / 3600)) <= 1e-9
-    kp = eph.ayanamsa("krishnamurti", at_year(1900.0)).mean
-    assert abs(kp - 1609 * 50.2388475 * AS) <= 1e-9
     user = LinearAyanamsa(zero_year=1000.0, rate=50 * AS)
     assert abs(eph.ayanamsa(user, at_year(2000.0)).mean - 50000 * AS) <= 1e-9
+
+
+def test_kp_ayanamsas(eph: Ephemeris) -> None:
+    """New KP against its year-book value for 2000-01-01 (23°46'01", to the
+    second); KP (zero in 291 with IAU 2006 precession) within a minute of
+    New KP in 1900 and 2000."""
+    jan_2000 = Time(2451544.5, scale="tt")
+    new = eph.ayanamsa("new-kp", jan_2000).mean
+    assert abs(new - np.radians(23 + 46 / 60 + 1 / 3600)) <= 1.0 * AS
+    for jd in (2415020.5, 2451544.5):
+        t = Time(jd, scale="tt")
+        diff = eph.ayanamsa("krishnamurti", t).mean - eph.ayanamsa("new-kp", t).mean
+        assert abs(diff) <= 60 * AS
 
 
 def test_true_chitra_puts_spica_at_180(eph: Ephemeris) -> None:

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from typing import Any, Generic, Literal, TypeAlias, TypeVar, overload
 
 import numpy as np
@@ -250,7 +250,7 @@ def tdb_minus_tt(
     return shaped(_core.tdb_minus_tt(a, b, ut_, el, u_, v_), shape)
 
 
-class Scale(str, Enum):
+class Scale(StrEnum):
     """A time scale."""
 
     UTC = "utc"
