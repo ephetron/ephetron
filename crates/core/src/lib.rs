@@ -131,6 +131,12 @@ pub fn doc_kernel() -> Option<std::path::PathBuf> {
 #[doc = include_str!("../../../docs/rust.md")]
 struct RustGuide;
 
+/// Getting started's Rust examples, run as doctests (its pycon and js
+/// examples run in the Python and npm tests).
+#[cfg(doctest)]
+#[doc = include_str!("../../../docs/getting-started.md")]
+struct GettingStarted;
+
 /// The README's Rust example, compiled as a doctest (`no_run`: it opens a
 /// kernel by relative path).
 #[cfg(doctest)]
