@@ -73,6 +73,15 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
+      - name: Core builds for WebAssembly
+        if: runner.os == 'Linux'
+        # The npm package runs the core as wasm32-unknown-unknown: no
+        # filesystem, no threads. Spk::open compiles there and returns
+        # SpkError::Io; kernels are passed as bytes (Spk::from_bytes).
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo clippy -p ephetron --target wasm32-unknown-unknown -- -D warnings
+          cargo build -p ephetron --target wasm32-unknown-unknown --release
       - name: Public API unchanged (additions only)
         if: runner.os == 'Linux'
         # The 0.1 API is frozen: compares with the latest version on

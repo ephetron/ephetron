@@ -176,6 +176,10 @@ pub struct Spk {
 impl Spk {
     /// Reads and parses a kernel file.
     ///
+    /// On targets without a filesystem (`wasm32-unknown-unknown`) this
+    /// returns [`SpkError::Io`]; pass the kernel's bytes to
+    /// [`Spk::from_bytes`] instead.
+    ///
     /// # Errors
     /// Returns [`SpkError::Io`] if the file cannot be read and
     /// [`SpkError::Format`] if it is not a valid SPK kernel.
