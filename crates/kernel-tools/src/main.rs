@@ -25,8 +25,10 @@ identical to those from INPUT wherever the subset has data.
                  Julian/Gregorian calendar). Default: the start of INPUT.
   --end DATE     last date kept, the same form. Default: the end of INPUT.
 
-Example: the DE440s planets, Sun and Moon for 1900-2100 (about 21 MB):
-  ephetron-kernel subset de440s.bsp de440s-1900-2100.bsp --start 1900 --end 2100
+A position needs the kernel up to a few hours before its time (light-time)
+and a minute after (speeds), so leave a margin. Example: DE440s for every
+date from 1900 to 2100 (22.1 MB):
+  ephetron-kernel subset de440s.bsp de440s-web.bsp --start 1899 --end 2101
 ";
 
 fn main() -> ExitCode {

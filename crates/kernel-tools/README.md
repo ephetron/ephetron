@@ -5,7 +5,7 @@ subset with fewer bodies and a shorter time span (for web and mobile apps).
 
 ```sh
 cargo run -p ephetron-kernel-tools --release -- info de440s.bsp
-cargo run -p ephetron-kernel-tools --release -- subset de440s.bsp de440s-1900-2100.bsp --start 1900 --end 2100
+cargo run -p ephetron-kernel-tools --release -- subset de440s.bsp de440s-web.bsp --start 1899 --end 2101
 ```
 
 See [docs/kernels.md](../../docs/kernels.md).

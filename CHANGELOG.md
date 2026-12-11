@@ -13,7 +13,8 @@ is skipped: that version number cannot be used on PyPI.)
   `ephetron.kernels.subset` (Python) and the `ephetron-kernel` command-line
   tool (`crates/kernel-tools`) write a kernel with fewer bodies and a
   shorter span. Records are copied unchanged, so results equal the
-  original's. DE440s for 1900–2100 is 21.8 MB (32.7 MB in full).
+  original's. DE440s cut to 1899–2101 (every date 1900–2100) is 22.1 MB
+  (32.7 MB in full).
 - The core builds for `wasm32-unknown-unknown` (checked in CI).
 
 ## 0.1.0-alpha.1 (Python `0.1.0a1`)
