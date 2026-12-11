@@ -13,6 +13,7 @@ pub mod earth;
 pub mod ephemeris;
 pub mod houses;
 pub mod lunar;
+pub mod riseset;
 pub mod spk;
 pub mod stars;
 pub mod time;

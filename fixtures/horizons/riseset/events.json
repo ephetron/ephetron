@@ -1,0 +1,2111 @@
+{
+ "source": "JPL Horizons API (public; https://ssd.jpl.nasa.gov/horizons/)",
+ "api": "https://ssd.jpl.nasa.gov/api/horizons.api",
+ "query": {
+  "format": "text",
+  "COMMAND": "'<COMMAND>'",
+  "OBJ_DATA": "'NO'",
+  "MAKE_EPHEM": "'YES'",
+  "EPHEM_TYPE": "'OBSERVER'",
+  "CENTER": "'coord@399'",
+  "COORD_TYPE": "'GEODETIC'",
+  "SITE_COORD": "'0.0,0.0,0'",
+  "TLIST_TYPE": "'JD'",
+  "TIME_TYPE": "'UT'",
+  "TLIST": "<event times>",
+  "QUANTITIES": "'4'",
+  "APPARENT": "'AIRLESS'",
+  "ANG_FORMAT": "'DEG'",
+  "EXTRA_PREC": "'YES'",
+  "CSV_FORMAT": "'YES'"
+ },
+ "retrieved_utc": "2026-12-11T00:42:45Z",
+ "notes": [
+  "Airless apparent topocentric azimuth (from north through east) and elevation of the target centre, degrees, at UTC instants; geodetic sites at height 0.",
+  "kind: the Ephetron event (upper limb, Bennett refraction at 1010 hPa and 10 C, apparent horizon 0) whose time the row is at, or a sample instant.",
+  "Horizons includes polar motion; Ephetron neglects it."
+ ],
+ "cases": [
+  {
+   "site": "greenwich",
+   "longitude_deg": -0.0015,
+   "latitude_deg": 51.4779,
+   "body": "sun",
+   "date": "2024-03-20",
+   "rows": [
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2460389.5051817154,
+     "date_utc": "2024-Mar-20 00:07:27.700",
+     "azimuth_deg": 0.000136203,
+     "elevation_deg": -38.573019671
+    },
+    {
+     "kind": "sample0",
+     "jd_utc": 2460389.63,
+     "date_utc": "2024-Mar-20 03:07:12.000",
+     "azimuth_deg": 51.906888414,
+     "elevation_deg": -26.158679378
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2460389.7512174905,
+     "date_utc": "2024-Mar-20 06:01:45.191",
+     "azimuth_deg": 88.867655826,
+     "elevation_deg": -0.842109779
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2460389.97,
+     "date_utc": "2024-Mar-20 11:16:48.000",
+     "azimuth_deg": 163.987578529,
+     "elevation_deg": 37.557249567
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2460390.0050789905,
+     "date_utc": "2024-Mar-20 12:07:18.825",
+     "azimuth_deg": 180.000137044,
+     "elevation_deg": 38.668709492
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2460390.2596409353,
+     "date_utc": "2024-Mar-20 18:13:52.977",
+     "azimuth_deg": 271.455083065,
+     "elevation_deg": -0.842205527
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2460390.31,
+     "date_utc": "2024-Mar-20 19:26:24.000",
+     "azimuth_deg": 285.891200431,
+     "elevation_deg": -11.963031012
+    }
+   ]
+  },
+  {
+   "site": "greenwich",
+   "longitude_deg": -0.0015,
+   "latitude_deg": 51.4779,
+   "body": "moon",
+   "date": "2024-03-20",
+   "rows": [
+    {
+     "kind": "sample0",
+     "jd_utc": 2460389.63,
+     "date_utc": "2024-Mar-20 03:07:12.000",
+     "azimuth_deg": 291.059403427,
+     "elevation_deg": 13.346922602
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2460389.705066393,
+     "date_utc": "2024-Mar-20 04:55:17.736",
+     "azimuth_deg": 310.45907974,
+     "elevation_deg": -0.822592229
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2460389.866773161,
+     "date_utc": "2024-Mar-20 08:48:09.201",
+     "azimuth_deg": 0.00010124,
+     "elevation_deg": -16.035064098
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2460389.97,
+     "date_utc": "2024-Mar-20 11:16:48.000",
+     "azimuth_deg": 33.205951878,
+     "elevation_deg": -10.005230917
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2460390.034240378,
+     "date_utc": "2024-Mar-20 12:49:18.369",
+     "azimuth_deg": 51.730056579,
+     "elevation_deg": -0.821921844
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2460390.31,
+     "date_utc": "2024-Mar-20 19:26:24.000",
+     "azimuth_deg": 136.807879349,
+     "elevation_deg": 53.747830241
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2460390.38302432,
+     "date_utc": "2024-Mar-20 21:11:33.301",
+     "azimuth_deg": 180.00019885,
+     "elevation_deg": 59.50058321
+    }
+   ]
+  },
+  {
+   "site": "greenwich",
+   "longitude_deg": -0.0015,
+   "latitude_deg": 51.4779,
+   "body": "venus",
+   "date": "2024-03-20",
+   "rows": [
+    {
+     "kind": "sample0",
+     "jd_utc": 2460389.63,
+     "date_utc": "2024-Mar-20 03:07:12.000",
+     "azimuth_deg": 73.693984784,
+     "elevation_deg": -23.787974591
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2460389.7346064094,
+     "date_utc": "2024-Mar-20 05:37:49.994",
+     "azimuth_deg": 103.641973774,
+     "elevation_deg": -0.576026291
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2460389.955841063,
+     "date_utc": "2024-Mar-20 10:56:24.668",
+     "azimuth_deg": 180.000121747,
+     "elevation_deg": 29.71903994
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2460389.97,
+     "date_utc": "2024-Mar-20 11:16:48.000",
+     "azimuth_deg": 185.790864281,
+     "elevation_deg": 29.565097337
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2460390.1777982,
+     "date_utc": "2024-Mar-20 16:16:01.764",
+     "azimuth_deg": 256.683636965,
+     "elevation_deg": -0.576154277
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2460390.31,
+     "date_utc": "2024-Mar-20 19:26:24.000",
+     "azimuth_deg": 295.626388068,
+     "elevation_deg": -29.46273841
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2460390.4560900726,
+     "date_utc": "2024-Mar-20 22:56:46.182",
+     "azimuth_deg": 0.000156132,
+     "elevation_deg": -47.099234771
+    }
+   ]
+  },
+  {
+   "site": "greenwich",
+   "longitude_deg": -0.0015,
+   "latitude_deg": 51.4779,
+   "body": "sun",
+   "date": "2024-06-21",
+   "rows": [
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2460482.501263809,
+     "date_utc": "2024-Jun-21 00:01:49.193",
+     "azimuth_deg": 0.000153144,
+     "elevation_deg": -15.086251159
+    },
+    {
+     "kind": "sample0",
+     "jd_utc": 2460482.63,
+     "date_utc": "2024-Jun-21 03:07:12.000",
+     "azimuth_deg": 41.763291537,
+     "elevation_deg": -4.781976277
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2460482.6547451173,
+     "date_utc": "2024-Jun-21 03:42:49.978",
+     "azimuth_deg": 48.928422619,
+     "elevation_deg": -0.836751545
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2460482.97,
+     "date_utc": "2024-Jun-21 11:16:48.000",
+     "azimuth_deg": 158.526739329,
+     "elevation_deg": 60.640794696
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2460483.0013391552,
+     "date_utc": "2024-Jun-21 12:01:55.703",
+     "azimuth_deg": 180.000315083,
+     "elevation_deg": 61.957816945
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2460483.31,
+     "date_utc": "2024-Jun-21 19:26:24.000",
+     "azimuth_deg": 300.595388971,
+     "elevation_deg": 6.04931357
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2460483.347917323,
+     "date_utc": "2024-Jun-21 20:21:00.057",
+     "azimuth_deg": 311.065967489,
+     "elevation_deg": -0.836891851
+    }
+   ]
+  },
+  {
+   "site": "greenwich",
+   "longitude_deg": -0.0015,
+   "latitude_deg": 51.4779,
+   "body": "moon",
+   "date": "2024-06-21",
+   "rows": [
+    {
+     "kind": "set",
+     "jd_utc": 2460482.6001343997,
+     "date_utc": "2024-Jun-21 02:24:11.612",
+     "azimuth_deg": 221.929621682,
+     "elevation_deg": -0.833925302
+    },
+    {
+     "kind": "sample0",
+     "jd_utc": 2460482.63,
+     "date_utc": "2024-Jun-21 03:07:12.000",
+     "azimuth_deg": 229.828651375,
+     "elevation_deg": -5.493115629
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2460482.97,
+     "date_utc": "2024-Jun-21 11:16:48.000",
+     "azimuth_deg": 353.071801886,
+     "elevation_deg": -66.787151264
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2460482.9790615463,
+     "date_utc": "2024-Jun-21 11:29:50.918",
+     "azimuth_deg": 0.000356804,
+     "elevation_deg": -66.912990509
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2460483.31,
+     "date_utc": "2024-Jun-21 19:26:24.000",
+     "azimuth_deg": 125.888032384,
+     "elevation_deg": -9.210380391
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2460483.3633304783,
+     "date_utc": "2024-Jun-21 20:43:11.753",
+     "azimuth_deg": 139.817746346,
+     "elevation_deg": -0.835974726
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2460483.4996572062,
+     "date_utc": "2024-Jun-21 23:59:30.383",
+     "azimuth_deg": 180.000144263,
+     "elevation_deg": 9.228110985
+    }
+   ]
+  },
+  {
+   "site": "greenwich",
+   "longitude_deg": -0.0015,
+   "latitude_deg": 51.4779,
+   "body": "venus",
+   "date": "2024-06-21",
+   "rows": [
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2460482.5148498123,
+     "date_utc": "2024-Jun-21 00:21:23.024",
+     "azimuth_deg": 0.000152154,
+     "elevation_deg": -14.589700114
+    },
+    {
+     "kind": "sample0",
+     "jd_utc": 2460482.63,
+     "date_utc": "2024-Jun-21 03:07:12.000",
+     "azimuth_deg": 37.464362462,
+     "elevation_deg": -6.290650697
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2460482.66747716,
+     "date_utc": "2024-Jun-21 04:01:10.027",
+     "azimuth_deg": 48.397100608,
+     "elevation_deg": -0.575892036
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2460482.97,
+     "date_utc": "2024-Jun-21 11:16:48.000",
+     "azimuth_deg": 149.382164811,
+     "elevation_deg": 59.735497973
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2460483.015349,
+     "date_utc": "2024-Jun-21 12:22:06.154",
+     "azimuth_deg": 180.000319051,
+     "elevation_deg": 62.450606845
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2460483.31,
+     "date_utc": "2024-Jun-21 19:26:24.000",
+     "azimuth_deg": 297.080316368,
+     "elevation_deg": 9.243755638
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2460483.363176924,
+     "date_utc": "2024-Jun-21 20:42:58.486",
+     "azimuth_deg": 311.586614378,
+     "elevation_deg": -0.576042903
+    }
+   ]
+  },
+  {
+   "site": "greenwich",
+   "longitude_deg": -0.0015,
+   "latitude_deg": 51.4779,
+   "body": "sun",
+   "date": "2025-12-21",
+   "rows": [
+    {
+     "kind": "sample0",
+     "jd_utc": 2461030.63,
+     "date_utc": "2025-Dec-21 03:07:12.000",
+     "azimuth_deg": 70.476496782,
+     "elevation_deg": -44.325491024
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2461030.8355026837,
+     "date_utc": "2025-Dec-21 08:03:07.432",
+     "azimuth_deg": 128.332620519,
+     "elevation_deg": -0.845407099
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2461030.97,
+     "date_utc": "2025-Dec-21 11:16:48.000",
+     "azimuth_deg": 170.201801436,
+     "elevation_deg": 14.531226752
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2461030.9987419015,
+     "date_utc": "2025-Dec-21 11:58:11.300",
+     "azimuth_deg": 180.000103891,
+     "elevation_deg": 15.081532273
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2461031.1619792585,
+     "date_utc": "2025-Dec-21 15:53:15.008",
+     "azimuth_deg": 231.666878523,
+     "elevation_deg": -0.845520151
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2461031.31,
+     "date_utc": "2025-Dec-21 19:26:24.000",
+     "azimuth_deg": 271.436757798,
+     "elevation_deg": -31.696383386
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2461031.49891471,
+     "date_utc": "2025-Dec-21 23:58:26.231",
+     "azimuth_deg": 0.000214281,
+     "elevation_deg": -61.960949944
+    }
+   ]
+  },
+  {
+   "site": "greenwich",
+   "longitude_deg": -0.0015,
+   "latitude_deg": 51.4779,
+   "body": "moon",
+   "date": "2025-12-21",
+   "rows": [
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2461030.53177474,
+     "date_utc": "2025-Dec-21 00:45:45.338",
+     "azimuth_deg": 0.000236692,
+     "elevation_deg": -66.34389568
+    },
+    {
+     "kind": "sample0",
+     "jd_utc": 2461030.63,
+     "date_utc": "2025-Dec-21 03:07:12.000",
+     "azimuth_deg": 59.83272854,
+     "elevation_deg": -55.308573271
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2461030.904900444,
+     "date_utc": "2025-Dec-21 09:43:03.398",
+     "azimuth_deg": 136.595278331,
+     "elevation_deg": -0.823062044
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2461030.97,
+     "date_utc": "2025-Dec-21 11:16:48.000",
+     "azimuth_deg": 155.170988526,
+     "elevation_deg": 7.201889218
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2461031.049788816,
+     "date_utc": "2025-Dec-21 13:11:41.754",
+     "azimuth_deg": 180.000099703,
+     "elevation_deg": 11.095319784
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2461031.1982797612,
+     "date_utc": "2025-Dec-21 16:45:31.371",
+     "azimuth_deg": 224.693493822,
+     "elevation_deg": -0.823622334
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2461031.31,
+     "date_utc": "2025-Dec-21 19:26:24.000",
+     "azimuth_deg": 253.47422481,
+     "elevation_deg": -21.131071315
+    }
+   ]
+  },
+  {
+   "site": "greenwich",
+   "longitude_deg": -0.0015,
+   "latitude_deg": 51.4779,
+   "body": "venus",
+   "date": "2025-12-21",
+   "rows": [
+    {
+     "kind": "sample0",
+     "jd_utc": 2461030.63,
+     "date_utc": "2025-Dec-21 03:07:12.000",
+     "azimuth_deg": 74.622714686,
+     "elevation_deg": -41.759883113
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2461030.825261179,
+     "date_utc": "2025-Dec-21 07:48:22.566",
+     "azimuth_deg": 128.803144177,
+     "elevation_deg": -0.575932259
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2461030.97,
+     "date_utc": "2025-Dec-21 11:16:48.000",
+     "azimuth_deg": 174.207106927,
+     "elevation_deg": 14.856917956
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2461030.986977987,
+     "date_utc": "2025-Dec-21 11:41:14.898",
+     "azimuth_deg": 180.000103885,
+     "elevation_deg": 15.04775588
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2461031.148571501,
+     "date_utc": "2025-Dec-21 15:33:56.578",
+     "azimuth_deg": 231.149116781,
+     "elevation_deg": -0.576038285
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2461031.31,
+     "date_utc": "2025-Dec-21 19:26:24.000",
+     "azimuth_deg": 274.72581092,
+     "elevation_deg": -34.31946372
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2461031.487513195,
+     "date_utc": "2025-Dec-21 23:42:01.140",
+     "azimuth_deg": 0.000214633,
+     "elevation_deg": -62.033396295
+    }
+   ]
+  },
+  {
+   "site": "sydney",
+   "longitude_deg": 151.2093,
+   "latitude_deg": -33.8688,
+   "body": "sun",
+   "date": "2024-03-20",
+   "rows": [
+    {
+     "kind": "transit",
+     "jd_utc": 2460389.5851356224,
+     "date_utc": "2024-Mar-20 02:02:35.718",
+     "azimuth_deg": 359.999907763,
+     "elevation_deg": 56.147254987
+    },
+    {
+     "kind": "sample0",
+     "jd_utc": 2460389.63,
+     "date_utc": "2024-Mar-20 03:07:12.000",
+     "azimuth_deg": 332.535914892,
+     "elevation_deg": 52.893168481
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2460389.837739001,
+     "date_utc": "2024-Mar-20 08:06:20.650",
+     "azimuth_deg": 269.535565082,
+     "elevation_deg": -0.842212857
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2460389.97,
+     "date_utc": "2024-Mar-20 11:16:48.000",
+     "azimuth_deg": 237.841234436,
+     "elevation_deg": -38.606683678
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2460390.085032116,
+     "date_utc": "2024-Mar-20 14:02:26.775",
+     "azimuth_deg": 179.999906845,
+     "elevation_deg": -56.312653745
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2460390.31,
+     "date_utc": "2024-Mar-20 19:26:24.000",
+     "azimuth_deg": 94.816865107,
+     "elevation_deg": -7.612500832
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2460390.3326901468,
+     "date_utc": "2024-Mar-20 19:59:04.429",
+     "azimuth_deg": 90.228842149,
+     "elevation_deg": -0.842090416
+    }
+   ]
+  },
+  {
+   "site": "sydney",
+   "longitude_deg": 151.2093,
+   "latitude_deg": -33.8688,
+   "body": "moon",
+   "date": "2024-03-20",
+   "rows": [
+    {
+     "kind": "sample0",
+     "jd_utc": 2460389.63,
+     "date_utc": "2024-Mar-20 03:07:12.000",
+     "azimuth_deg": 79.651171497,
+     "elevation_deg": -30.974606683
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2460389.7408283264,
+     "date_utc": "2024-Mar-20 05:46:47.567",
+     "azimuth_deg": 60.869377655,
+     "elevation_deg": -0.822454208
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2460389.949383634,
+     "date_utc": "2024-Mar-20 10:47:06.746",
+     "azimuth_deg": 359.999943706,
+     "elevation_deg": 32.298515044
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2460389.97,
+     "date_utc": "2024-Mar-20 11:16:48.000",
+     "azimuth_deg": 352.132405923,
+     "elevation_deg": 31.9596785
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2460390.161410465,
+     "date_utc": "2024-Mar-20 15:52:25.864",
+     "azimuth_deg": 297.242451198,
+     "elevation_deg": -0.821823037
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2460390.31,
+     "date_utc": "2024-Mar-20 19:26:24.000",
+     "azimuth_deg": 270.369295061,
+     "elevation_deg": -41.730261559
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2460390.4655376147,
+     "date_utc": "2024-Mar-20 23:10:22.450",
+     "azimuth_deg": 179.999781995,
+     "elevation_deg": -77.431453688
+    }
+   ]
+  },
+  {
+   "site": "sydney",
+   "longitude_deg": 151.2093,
+   "latitude_deg": -33.8688,
+   "body": "venus",
+   "date": "2024-03-20",
+   "rows": [
+    {
+     "kind": "transit",
+     "jd_utc": 2460389.5355999917,
+     "date_utc": "2024-Mar-20 00:51:15.839",
+     "azimuth_deg": 359.999879655,
+     "elevation_deg": 65.121062653
+    },
+    {
+     "kind": "sample0",
+     "jd_utc": 2460389.63,
+     "date_utc": "2024-Mar-20 03:07:12.000",
+     "azimuth_deg": 300.678525488,
+     "elevation_deg": 50.078160445
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2460389.8043933236,
+     "date_utc": "2024-Mar-20 07:18:19.583",
+     "azimuth_deg": 258.904691562,
+     "elevation_deg": -0.576132683
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2460389.97,
+     "date_utc": "2024-Mar-20 11:16:48.000",
+     "azimuth_deg": 212.173853017,
+     "elevation_deg": -41.773136872
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2460390.0358507195,
+     "date_utc": "2024-Mar-20 12:51:37.502",
+     "azimuth_deg": 179.999924664,
+     "elevation_deg": -47.366537645
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2460390.2677103444,
+     "date_utc": "2024-Mar-20 18:25:30.174",
+     "azimuth_deg": 100.842213487,
+     "elevation_deg": -0.576046973
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2460390.31,
+     "date_utc": "2024-Mar-20 19:26:24.000",
+     "azimuth_deg": 92.457742814,
+     "elevation_deg": 11.95222306
+    }
+   ]
+  },
+  {
+   "site": "sydney",
+   "longitude_deg": 151.2093,
+   "latitude_deg": -33.8688,
+   "body": "sun",
+   "date": "2024-06-21",
+   "rows": [
+    {
+     "kind": "transit",
+     "jd_utc": 2460482.5812462065,
+     "date_utc": "2024-Jun-21 01:56:59.672",
+     "azimuth_deg": 359.99992453,
+     "elevation_deg": 32.691116538
+    },
+    {
+     "kind": "sample0",
+     "jd_utc": 2460482.63,
+     "date_utc": "2024-Jun-21 03:07:12.000",
+     "azimuth_deg": 341.310223433,
+     "elevation_deg": 30.308464536
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2460482.7874586214,
+     "date_utc": "2024-Jun-21 06:53:56.425",
+     "azimuth_deg": 297.989528146,
+     "elevation_deg": -0.836876131
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2460482.97,
+     "date_utc": "2024-Jun-21 11:16:48.000",
+     "azimuth_deg": 264.099188071,
+     "elevation_deg": -53.577602628
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2460483.0813207463,
+     "date_utc": "2024-Jun-21 13:57:06.112",
+     "azimuth_deg": 179.999648424,
+     "elevation_deg": -79.568093912
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2460483.31,
+     "date_utc": "2024-Jun-21 19:26:24.000",
+     "azimuth_deg": 73.936217859,
+     "elevation_deg": -18.880290475
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2460483.3751767143,
+     "date_utc": "2024-Jun-21 21:00:15.268",
+     "azimuth_deg": 62.014075632,
+     "elevation_deg": -0.836764825
+    }
+   ]
+  },
+  {
+   "site": "sydney",
+   "longitude_deg": 151.2093,
+   "latitude_deg": -33.8688,
+   "body": "moon",
+   "date": "2024-06-21",
+   "rows": [
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2460482.542104821,
+     "date_utc": "2024-Jun-21 01:00:37.857",
+     "azimuth_deg": 179.999930305,
+     "elevation_deg": -29.552867418
+    },
+    {
+     "kind": "sample0",
+     "jd_utc": 2460482.63,
+     "date_utc": "2024-Jun-21 03:07:12.000",
+     "azimuth_deg": 151.002786026,
+     "elevation_deg": -23.021653312
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2460482.74293823,
+     "date_utc": "2024-Jun-21 05:49:49.863",
+     "azimuth_deg": 123.982413,
+     "elevation_deg": -0.834209337
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2460482.97,
+     "date_utc": "2024-Jun-21 11:16:48.000",
+     "azimuth_deg": 86.615512232,
+     "elevation_deg": 61.663951312
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2460483.062297619,
+     "date_utc": "2024-Jun-21 13:29:42.514",
+     "azimuth_deg": 359.999393546,
+     "elevation_deg": 84.139095098
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2460483.31,
+     "date_utc": "2024-Jun-21 19:26:24.000",
+     "azimuth_deg": 247.917992144,
+     "elevation_deg": 17.719061265
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2460483.3833811507,
+     "date_utc": "2024-Jun-21 21:12:04.131",
+     "azimuth_deg": 235.261380079,
+     "elevation_deg": -0.836122698
+    }
+   ]
+  },
+  {
+   "site": "sydney",
+   "longitude_deg": 151.2093,
+   "latitude_deg": -33.8688,
+   "body": "venus",
+   "date": "2024-06-21",
+   "rows": [
+    {
+     "kind": "transit",
+     "jd_utc": 2460482.5949000022,
+     "date_utc": "2024-Jun-21 02:16:39.360",
+     "azimuth_deg": 359.999925214,
+     "elevation_deg": 32.196781056
+    },
+    {
+     "kind": "sample0",
+     "jd_utc": 2460482.63,
+     "date_utc": "2024-Jun-21 03:07:12.000",
+     "azimuth_deg": 346.529105605,
+     "elevation_deg": 30.963152577
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2460482.7991637313,
+     "date_utc": "2024-Jun-21 07:10:47.746",
+     "azimuth_deg": 298.805375054,
+     "elevation_deg": -0.576017819
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2460482.97,
+     "date_utc": "2024-Jun-21 11:16:48.000",
+     "azimuth_deg": 267.984424348,
+     "elevation_deg": -49.622258532
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2460483.0953983744,
+     "date_utc": "2024-Jun-21 14:17:22.420",
+     "azimuth_deg": 179.999633109,
+     "elevation_deg": -80.059583278
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2460483.31,
+     "date_utc": "2024-Jun-21 19:26:24.000",
+     "azimuth_deg": 75.911180911,
+     "elevation_deg": -23.230959648
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2460483.391615421,
+     "date_utc": "2024-Jun-21 21:23:55.572",
+     "azimuth_deg": 61.204380356,
+     "elevation_deg": -0.575917277
+    }
+   ]
+  },
+  {
+   "site": "sydney",
+   "longitude_deg": 151.2093,
+   "latitude_deg": -33.8688,
+   "body": "sun",
+   "date": "2025-12-21",
+   "rows": [
+    {
+     "kind": "transit",
+     "jd_utc": 2461030.5785665815,
+     "date_utc": "2025-Dec-21 01:53:08.153",
+     "azimuth_deg": 359.999790447,
+     "elevation_deg": 79.567824732
+    },
+    {
+     "kind": "sample0",
+     "jd_utc": 2461030.63,
+     "date_utc": "2025-Dec-21 03:07:12.000",
+     "azimuth_deg": 297.959704259,
+     "elevation_deg": 70.74476571
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2461030.8788828887,
+     "date_utc": "2025-Dec-21 09:05:35.482",
+     "azimuth_deg": 240.7270343,
+     "elevation_deg": -0.845491268
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2461030.97,
+     "date_utc": "2025-Dec-21 11:16:48.000",
+     "azimuth_deg": 218.541191041,
+     "elevation_deg": -21.672030862
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2461031.0787391965,
+     "date_utc": "2025-Dec-21 13:53:23.067",
+     "azimuth_deg": 179.999954473,
+     "elevation_deg": -32.695051601
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2461031.2785955872,
+     "date_utc": "2025-Dec-21 18:41:10.659",
+     "azimuth_deg": 119.27303901,
+     "elevation_deg": -0.845438215
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2461031.31,
+     "date_utc": "2025-Dec-21 19:26:24.000",
+     "azimuth_deg": 113.204942014,
+     "elevation_deg": 7.571002286
+    }
+   ]
+  },
+  {
+   "site": "sydney",
+   "longitude_deg": 151.2093,
+   "latitude_deg": -33.8688,
+   "body": "moon",
+   "date": "2025-12-21",
+   "rows": [
+    {
+     "kind": "transit",
+     "jd_utc": 2461030.614639998,
+     "date_utc": "2025-Dec-21 02:45:04.896",
+     "azimuth_deg": 359.99967904,
+     "elevation_deg": 83.364413583
+    },
+    {
+     "kind": "sample0",
+     "jd_utc": 2461030.63,
+     "date_utc": "2025-Dec-21 03:07:12.000",
+     "azimuth_deg": 323.578659143,
+     "elevation_deg": 81.870346468
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2461030.9302666564,
+     "date_utc": "2025-Dec-21 10:19:35.039",
+     "azimuth_deg": 237.206579004,
+     "elevation_deg": -0.823161045
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2461030.97,
+     "date_utc": "2025-Dec-21 11:16:48.000",
+     "azimuth_deg": 228.99903265,
+     "elevation_deg": -10.035901954
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2461031.1326174787,
+     "date_utc": "2025-Dec-21 15:10:58.150",
+     "azimuth_deg": 179.99995718,
+     "elevation_deg": -30.563137835
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2461031.31,
+     "date_utc": "2025-Dec-21 19:26:24.000",
+     "azimuth_deg": 127.213959945,
+     "elevation_deg": -7.26116701
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2461031.3372453484,
+     "date_utc": "2025-Dec-21 20:05:37.998",
+     "azimuth_deg": 121.631935709,
+     "elevation_deg": -0.823758285
+    }
+   ]
+  },
+  {
+   "site": "sydney",
+   "longitude_deg": 151.2093,
+   "latitude_deg": -33.8688,
+   "body": "venus",
+   "date": "2025-12-21",
+   "rows": [
+    {
+     "kind": "transit",
+     "jd_utc": 2461030.56649902,
+     "date_utc": "2025-Dec-21 01:35:45.515",
+     "azimuth_deg": 359.999790434,
+     "elevation_deg": 79.569938004
+    },
+    {
+     "kind": "sample0",
+     "jd_utc": 2461030.63,
+     "date_utc": "2025-Dec-21 03:07:12.000",
+     "azimuth_deg": 291.585024873,
+     "elevation_deg": 67.48545977
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2461030.8660623375,
+     "date_utc": "2025-Dec-21 08:47:07.786",
+     "azimuth_deg": 240.903091452,
+     "elevation_deg": -0.576015263
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2461030.97,
+     "date_utc": "2025-Dec-21 11:16:48.000",
+     "azimuth_deg": 214.978910574,
+     "elevation_deg": -23.749176377
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2461031.067033176,
+     "date_utc": "2025-Dec-21 13:36:31.666",
+     "azimuth_deg": 179.999954454,
+     "elevation_deg": -32.65321126
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2461031.2679317584,
+     "date_utc": "2025-Dec-21 18:25:49.304",
+     "azimuth_deg": 119.136072289,
+     "elevation_deg": -0.575954351
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2461031.31,
+     "date_utc": "2025-Dec-21 19:26:24.000",
+     "azimuth_deg": 111.152700992,
+     "elevation_deg": 10.794851369
+    }
+   ]
+  },
+  {
+   "site": "quito",
+   "longitude_deg": -78.4678,
+   "latitude_deg": -0.1807,
+   "body": "sun",
+   "date": "2024-03-20",
+   "rows": [
+    {
+     "kind": "sample0",
+     "jd_utc": 2460389.63,
+     "date_utc": "2024-Mar-20 03:07:12.000",
+     "azimuth_deg": 269.727797743,
+     "elevation_deg": -56.478475419
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2460389.723098699,
+     "date_utc": "2024-Mar-20 05:21:15.728",
+     "azimuth_deg": 180.00017379,
+     "elevation_deg": -89.856409864
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2460389.97,
+     "date_utc": "2024-Mar-20 11:16:48.000",
+     "azimuth_deg": 89.868780401,
+     "elevation_deg": -1.100155307
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2460389.970716514,
+     "date_utc": "2024-Mar-20 11:17:49.907",
+     "azimuth_deg": 89.86769364,
+     "elevation_deg": -0.842160468
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2460390.2229959965,
+     "date_utc": "2024-Mar-20 17:21:06.854",
+     "azimuth_deg": 9.749e-06,
+     "elevation_deg": 89.584682616
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2460390.31,
+     "date_utc": "2024-Mar-20 19:26:24.000",
+     "azimuth_deg": 270.814123515,
+     "elevation_deg": 58.667654539
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2460390.475273071,
+     "date_utc": "2024-Mar-20 23:24:23.593",
+     "azimuth_deg": 270.331627812,
+     "elevation_deg": -0.84212285
+    }
+   ]
+  },
+  {
+   "site": "quito",
+   "longitude_deg": -78.4678,
+   "latitude_deg": -0.1807,
+   "body": "moon",
+   "date": "2024-03-20",
+   "rows": [
+    {
+     "kind": "transit",
+     "jd_utc": 2460389.5752976867,
+     "date_utc": "2024-Mar-20 01:48:25.720",
+     "azimuth_deg": 1.899e-06,
+     "elevation_deg": 65.101822638
+    },
+    {
+     "kind": "sample0",
+     "jd_utc": 2460389.63,
+     "date_utc": "2024-Mar-20 03:07:12.000",
+     "azimuth_deg": 324.136626764,
+     "elevation_deg": 58.977826357
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2460389.833175413,
+     "date_utc": "2024-Mar-20 07:59:46.356",
+     "azimuth_deg": 293.475502896,
+     "elevation_deg": -0.822320158
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2460389.97,
+     "date_utc": "2024-Mar-20 11:16:48.000",
+     "azimuth_deg": 301.99502374,
+     "elevation_deg": -43.504581831
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2460390.09189364,
+     "date_utc": "2024-Mar-20 14:12:19.610",
+     "azimuth_deg": 359.999998661,
+     "elevation_deg": -67.972205412
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2460390.31,
+     "date_utc": "2024-Mar-20 19:26:24.000",
+     "azimuth_deg": 67.72198793,
+     "elevation_deg": -13.881281379
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2460390.350429173,
+     "date_utc": "2024-Mar-20 20:24:37.081",
+     "azimuth_deg": 68.436317167,
+     "elevation_deg": -0.821498686
+    }
+   ]
+  },
+  {
+   "site": "quito",
+   "longitude_deg": -78.4678,
+   "latitude_deg": -0.1807,
+   "body": "venus",
+   "date": "2024-03-20",
+   "rows": [
+    {
+     "kind": "sample0",
+     "jd_utc": 2460389.63,
+     "date_utc": "2024-Mar-20 03:07:12.000",
+     "azimuth_deg": 239.343621818,
+     "elevation_deg": -71.885239135
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2460389.6736610075,
+     "date_utc": "2024-Mar-20 04:10:04.311",
+     "azimuth_deg": 180.00000296,
+     "elevation_deg": -80.8909792
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2460389.9220930333,
+     "date_utc": "2024-Mar-20 10:07:48.838",
+     "azimuth_deg": 98.819222524,
+     "elevation_deg": -0.576090544
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2460389.97,
+     "date_utc": "2024-Mar-20 11:16:48.000",
+     "azimuth_deg": 99.120165073,
+     "elevation_deg": 16.454527569
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2460390.1739120516,
+     "date_utc": "2024-Mar-20 16:10:26.001",
+     "azimuth_deg": 179.999998418,
+     "elevation_deg": 81.476985727
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2460390.31,
+     "date_utc": "2024-Mar-20 19:26:24.000",
+     "azimuth_deg": 258.759526352,
+     "elevation_deg": 40.503256466
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2460390.4257270014,
+     "date_utc": "2024-Mar-20 22:13:02.813",
+     "azimuth_deg": 261.407862002,
+     "elevation_deg": -0.576088559
+    }
+   ]
+  },
+  {
+   "site": "quito",
+   "longitude_deg": -78.4678,
+   "latitude_deg": -0.1807,
+   "body": "sun",
+   "date": "2024-06-21",
+   "rows": [
+    {
+     "kind": "sample0",
+     "jd_utc": 2460482.63,
+     "date_utc": "2024-Jun-21 03:07:12.000",
+     "azimuth_deg": 309.012858782,
+     "elevation_deg": -51.100966293
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2460482.719258366,
+     "date_utc": "2024-Jun-21 05:15:43.923",
+     "azimuth_deg": 359.999996697,
+     "elevation_deg": -66.743852614
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2460482.966987121,
+     "date_utc": "2024-Jun-21 11:12:27.687",
+     "azimuth_deg": 66.56316235,
+     "elevation_deg": -0.836823433
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2460482.97,
+     "date_utc": "2024-Jun-21 11:16:48.000",
+     "azimuth_deg": 66.56229107,
+     "elevation_deg": 0.15817501
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2460483.2193338554,
+     "date_utc": "2024-Jun-21 17:15:50.445",
+     "azimuth_deg": 2.728e-06,
+     "elevation_deg": 66.382614651
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2460483.31,
+     "date_utc": "2024-Jun-21 19:26:24.000",
+     "azimuth_deg": 308.962614114,
+     "elevation_deg": 50.478177951
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2460483.4716799525,
+     "date_utc": "2024-Jun-21 23:19:13.148",
+     "azimuth_deg": 293.433947958,
+     "elevation_deg": -0.836813003
+    }
+   ]
+  },
+  {
+   "site": "quito",
+   "longitude_deg": -78.4678,
+   "latitude_deg": -0.1807,
+   "body": "moon",
+   "date": "2024-06-21",
+   "rows": [
+    {
+     "kind": "sample0",
+     "jd_utc": 2460482.63,
+     "date_utc": "2024-Jun-21 03:07:12.000",
+     "azimuth_deg": 147.561845114,
+     "elevation_deg": 56.454245597
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2460482.6856132396,
+     "date_utc": "2024-Jun-21 04:27:16.984",
+     "azimuth_deg": 179.999996406,
+     "elevation_deg": 62.095963737
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2460482.945601993,
+     "date_utc": "2024-Jun-21 10:41:40.012",
+     "azimuth_deg": 242.016860841,
+     "elevation_deg": -0.834847204
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2460482.97,
+     "date_utc": "2024-Jun-21 11:16:48.000",
+     "azimuth_deg": 241.71236684,
+     "elevation_deg": -8.269642948
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2460483.20595168,
+     "date_utc": "2024-Jun-21 16:56:34.225",
+     "azimuth_deg": 180.000002897,
+     "elevation_deg": -62.049833106
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2460483.31,
+     "date_utc": "2024-Jun-21 19:26:24.000",
+     "azimuth_deg": 132.621586415,
+     "elevation_deg": -45.997795856
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2460483.46641517,
+     "date_utc": "2024-Jun-21 23:11:38.271",
+     "azimuth_deg": 118.340236239,
+     "elevation_deg": -0.836314094
+    }
+   ]
+  },
+  {
+   "site": "quito",
+   "longitude_deg": -78.4678,
+   "latitude_deg": -0.1807,
+   "body": "venus",
+   "date": "2024-06-21",
+   "rows": [
+    {
+     "kind": "sample0",
+     "jd_utc": 2460482.63,
+     "date_utc": "2024-Jun-21 03:07:12.000",
+     "azimuth_deg": 306.218621238,
+     "elevation_deg": -46.948652349
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2460482.7330291336,
+     "date_utc": "2024-Jun-21 05:35:33.717",
+     "azimuth_deg": 359.999996644,
+     "elevation_deg": -66.249150269
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2460482.97,
+     "date_utc": "2024-Jun-21 11:16:48.000",
+     "azimuth_deg": 66.009086535,
+     "elevation_deg": -4.439177694
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2460482.981753968,
+     "date_utc": "2024-Jun-21 11:33:43.543",
+     "azimuth_deg": 66.071056133,
+     "elevation_deg": -0.575968627
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2460483.2335284497,
+     "date_utc": "2024-Jun-21 17:36:16.858",
+     "azimuth_deg": 2.64e-06,
+     "elevation_deg": 65.892502702
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2460483.31,
+     "date_utc": "2024-Jun-21 19:26:24.000",
+     "azimuth_deg": 314.033201413,
+     "elevation_deg": 54.045843991
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2460483.4853023016,
+     "date_utc": "2024-Jun-21 23:38:50.119",
+     "azimuth_deg": 293.921590258,
+     "elevation_deg": -0.575966748
+    }
+   ]
+  },
+  {
+   "site": "quito",
+   "longitude_deg": -78.4678,
+   "latitude_deg": -0.1807,
+   "body": "sun",
+   "date": "2025-12-21",
+   "rows": [
+    {
+     "kind": "sample0",
+     "jd_utc": 2461030.63,
+     "date_utc": "2025-Dec-21 03:07:12.000",
+     "azimuth_deg": 229.874107154,
+     "elevation_deg": -51.611919464
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2461030.716605782,
+     "date_utc": "2025-Dec-21 05:11:54.740",
+     "azimuth_deg": 179.999999926,
+     "elevation_deg": -66.382710515
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2461030.9639217625,
+     "date_utc": "2025-Dec-21 11:08:02.840",
+     "azimuth_deg": 113.443812828,
+     "elevation_deg": -0.845462601
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2461030.97,
+     "date_utc": "2025-Dec-21 11:16:48.000",
+     "azimuth_deg": 113.439358326,
+     "elevation_deg": 1.161435873
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2461031.2167794164,
+     "date_utc": "2025-Dec-21 17:12:09.742",
+     "azimuth_deg": 180.000000584,
+     "elevation_deg": 66.741512039
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2461031.31,
+     "date_utc": "2025-Dec-21 19:26:24.000",
+     "azimuth_deg": 232.055771364,
+     "elevation_deg": 49.986408913
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2461031.469636561,
+     "date_utc": "2025-Dec-21 23:16:16.599",
+     "azimuth_deg": 246.556479506,
+     "elevation_deg": -0.845472632
+    }
+   ]
+  },
+  {
+   "site": "quito",
+   "longitude_deg": -78.4678,
+   "latitude_deg": -0.1807,
+   "body": "moon",
+   "date": "2025-12-21",
+   "rows": [
+    {
+     "kind": "sample0",
+     "jd_utc": 2461030.63,
+     "date_utc": "2025-Dec-21 03:07:12.000",
+     "azimuth_deg": 233.422059046,
+     "elevation_deg": -40.044853949
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2461030.7576154517,
+     "date_utc": "2025-Dec-21 06:10:57.975",
+     "azimuth_deg": 180.000000426,
+     "elevation_deg": -63.13192309
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2461030.97,
+     "date_utc": "2025-Dec-21 11:16:48.000",
+     "azimuth_deg": 117.682330707,
+     "elevation_deg": -15.226496659
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2461031.0166311534,
+     "date_utc": "2025-Dec-21 12:23:56.932",
+     "azimuth_deg": 116.602776669,
+     "elevation_deg": -0.823273413
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2461031.2755265087,
+     "date_utc": "2025-Dec-21 18:36:45.490",
+     "azimuth_deg": 179.99999986,
+     "elevation_deg": 63.75595663
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2461031.31,
+     "date_utc": "2025-Dec-21 19:26:24.000",
+     "azimuth_deg": 203.252006996,
+     "elevation_deg": 61.330920997
+    }
+   ]
+  },
+  {
+   "site": "quito",
+   "longitude_deg": -78.4678,
+   "latitude_deg": -0.1807,
+   "body": "venus",
+   "date": "2025-12-21",
+   "rows": [
+    {
+     "kind": "sample0",
+     "jd_utc": 2461030.63,
+     "date_utc": "2025-Dec-21 03:07:12.000",
+     "azimuth_deg": 225.97082019,
+     "elevation_deg": -54.820793022
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2461030.704637896,
+     "date_utc": "2025-Dec-21 04:54:40.714",
+     "azimuth_deg": 179.999999727,
+     "elevation_deg": -66.369486617
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2461030.952945487,
+     "date_utc": "2025-Dec-21 10:52:14.490",
+     "azimuth_deg": 113.473608759,
+     "elevation_deg": -0.575984905
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2461030.97,
+     "date_utc": "2025-Dec-21 11:16:48.000",
+     "azimuth_deg": 113.551292822,
+     "elevation_deg": 5.04867701
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2461031.2051733574,
+     "date_utc": "2025-Dec-21 16:55:26.978",
+     "azimuth_deg": 180.000000922,
+     "elevation_deg": 66.690378077
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2461031.31,
+     "date_utc": "2025-Dec-21 19:26:24.000",
+     "azimuth_deg": 234.743239201,
+     "elevation_deg": 46.625606074
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2461031.4574018596,
+     "date_utc": "2025-Dec-21 22:58:39.521",
+     "azimuth_deg": 246.488161744,
+     "elevation_deg": -0.575985154
+    }
+   ]
+  },
+  {
+   "site": "lat60",
+   "longitude_deg": 10.75,
+   "latitude_deg": 60.0,
+   "body": "sun",
+   "date": "2024-03-20",
+   "rows": [
+    {
+     "kind": "sample0",
+     "jd_utc": 2460389.63,
+     "date_utc": "2024-Mar-20 03:07:12.000",
+     "azimuth_deg": 59.42256545,
+     "elevation_deg": -16.369479218
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2460389.7204330643,
+     "date_utc": "2024-Mar-20 05:17:25.417",
+     "azimuth_deg": 88.47326458,
+     "elevation_deg": -0.842107007
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2460389.97,
+     "date_utc": "2024-Mar-20 11:16:48.000",
+     "azimuth_deg": 177.827179908,
+     "elevation_deg": 30.114727261
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2460389.975219847,
+     "date_utc": "2024-Mar-20 11:24:18.995",
+     "azimuth_deg": 180.000165736,
+     "elevation_deg": 30.134606812
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2460390.2309768978,
+     "date_utc": "2024-Mar-20 17:32:36.404",
+     "azimuth_deg": 271.930548845,
+     "elevation_deg": -0.842212616
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2460390.31,
+     "date_utc": "2024-Mar-20 19:26:24.000",
+     "azimuth_deg": 297.193645303,
+     "elevation_deg": -14.482638303
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2460390.475116219,
+     "date_utc": "2024-Mar-20 23:24:10.041",
+     "azimuth_deg": 0.000165617,
+     "elevation_deg": -29.66794582
+    }
+   ]
+  },
+  {
+   "site": "lat60",
+   "longitude_deg": 10.75,
+   "latitude_deg": 60.0,
+   "body": "moon",
+   "date": "2024-03-20",
+   "rows": [
+    {
+     "kind": "sample0",
+     "jd_utc": 2460389.63,
+     "date_utc": "2024-Mar-20 03:07:12.000",
+     "azimuth_deg": 297.568610403,
+     "elevation_deg": 11.313791651
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2460389.720277953,
+     "date_utc": "2024-Mar-20 05:17:12.015",
+     "azimuth_deg": 323.747483004,
+     "elevation_deg": -0.822555469
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2460389.8359179143,
+     "date_utc": "2024-Mar-20 08:03:43.308",
+     "azimuth_deg": 0.000131905,
+     "elevation_deg": -7.433689638
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2460389.9588644896,
+     "date_utc": "2024-Mar-20 11:00:45.892",
+     "azimuth_deg": 38.740090445,
+     "elevation_deg": -0.822052576
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2460389.97,
+     "date_utc": "2024-Mar-20 11:16:48.000",
+     "azimuth_deg": 42.097622942,
+     "elevation_deg": 0.398720386
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2460390.31,
+     "date_utc": "2024-Mar-20 19:26:24.000",
+     "azimuth_deg": 158.292055132,
+     "elevation_deg": 49.749526173
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2460390.3522052015,
+     "date_utc": "2024-Mar-20 20:27:10.529",
+     "azimuth_deg": 180.000214567,
+     "elevation_deg": 50.989239243
+    }
+   ]
+  },
+  {
+   "site": "lat60",
+   "longitude_deg": 10.75,
+   "latitude_deg": 60.0,
+   "body": "venus",
+   "date": "2024-03-20",
+   "rows": [
+    {
+     "kind": "sample0",
+     "jd_utc": 2460389.63,
+     "date_utc": "2024-Mar-20 03:07:12.000",
+     "azimuth_deg": 80.113032568,
+     "elevation_deg": -15.958548174
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2460389.716271974,
+     "date_utc": "2024-Mar-20 05:11:25.899",
+     "azimuth_deg": 107.001344114,
+     "elevation_deg": -0.576022486
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2460389.9259607936,
+     "date_utc": "2024-Mar-20 10:13:23.013",
+     "azimuth_deg": 180.000151764,
+     "elevation_deg": 21.18339488
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2460389.97,
+     "date_utc": "2024-Mar-20 11:16:48.000",
+     "azimuth_deg": 196.694339602,
+     "elevation_deg": 20.053577041
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2460390.136609704,
+     "date_utc": "2024-Mar-20 15:16:43.078",
+     "azimuth_deg": 253.389363107,
+     "elevation_deg": -0.576158224
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2460390.31,
+     "date_utc": "2024-Mar-20 19:26:24.000",
+     "azimuth_deg": 310.501203156,
+     "elevation_deg": -29.905582025
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2460390.4262099937,
+     "date_utc": "2024-Mar-20 22:13:44.543",
+     "azimuth_deg": 0.000182106,
+     "elevation_deg": -38.590794958
+    }
+   ]
+  },
+  {
+   "site": "lat60",
+   "longitude_deg": 10.75,
+   "latitude_deg": 60.0,
+   "body": "sun",
+   "date": "2024-06-21",
+   "rows": [
+    {
+     "kind": "rise",
+     "jd_utc": 2460482.578347206,
+     "date_utc": "2024-Jun-21 01:52:49.199",
+     "azimuth_deg": 34.832639211,
+     "elevation_deg": -0.836764471
+    },
+    {
+     "kind": "sample0",
+     "jd_utc": 2460482.63,
+     "date_utc": "2024-Jun-21 03:07:12.000",
+     "azimuth_deg": 50.693693998,
+     "elevation_deg": 5.461543547
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2460482.97,
+     "date_utc": "2024-Jun-21 11:16:48.000",
+     "azimuth_deg": 179.185773118,
+     "elevation_deg": 53.433670048
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2460482.9714693674,
+     "date_utc": "2024-Jun-21 11:18:54.953",
+     "azimuth_deg": 180.000345726,
+     "elevation_deg": 53.435542376
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2460483.31,
+     "date_utc": "2024-Jun-21 19:26:24.000",
+     "azimuth_deg": 308.422498689,
+     "elevation_deg": 5.870583622
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2460483.364560789,
+     "date_utc": "2024-Jun-21 20:44:58.052",
+     "azimuth_deg": 325.157271108,
+     "elevation_deg": -0.836879938
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2460483.4715439705,
+     "date_utc": "2024-Jun-21 23:19:01.399",
+     "azimuth_deg": 0.000207773,
+     "elevation_deg": -6.56835639
+    }
+   ]
+  },
+  {
+   "site": "lat60",
+   "longitude_deg": 10.75,
+   "latitude_deg": 60.0,
+   "body": "moon",
+   "date": "2024-06-21",
+   "rows": [
+    {
+     "kind": "set",
+     "jd_utc": 2460482.502633249,
+     "date_utc": "2024-Jun-21 00:03:47.513",
+     "azimuth_deg": 202.81104213,
+     "elevation_deg": -0.833617339
+    },
+    {
+     "kind": "sample0",
+     "jd_utc": 2460482.63,
+     "date_utc": "2024-Jun-21 03:07:12.000",
+     "azimuth_deg": 239.317902002,
+     "elevation_deg": -15.31879591
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2460482.947979961,
+     "date_utc": "2024-Jun-21 10:45:05.469",
+     "azimuth_deg": 0.000373294,
+     "elevation_deg": -58.481796191
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2460482.97,
+     "date_utc": "2024-Jun-21 11:16:48.000",
+     "azimuth_deg": 12.611270385,
+     "elevation_deg": -58.092755175
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2460483.31,
+     "date_utc": "2024-Jun-21 19:26:24.000",
+     "azimuth_deg": 133.223508758,
+     "elevation_deg": -9.949893838
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2460483.4100513197,
+     "date_utc": "2024-Jun-21 21:50:28.434",
+     "azimuth_deg": 162.285412399,
+     "elevation_deg": -0.83613559
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2460483.4685513554,
+     "date_utc": "2024-Jun-21 23:14:42.837",
+     "azimuth_deg": 180.000197752,
+     "elevation_deg": 0.700681991
+    }
+   ]
+  },
+  {
+   "site": "lat60",
+   "longitude_deg": 10.75,
+   "latitude_deg": 60.0,
+   "body": "venus",
+   "date": "2024-06-21",
+   "rows": [
+    {
+     "kind": "rise",
+     "jd_utc": 2460482.589921933,
+     "date_utc": "2024-Jun-21 02:09:29.255",
+     "azimuth_deg": 34.029195842,
+     "elevation_deg": -0.575904295
+    },
+    {
+     "kind": "sample0",
+     "jd_utc": 2460482.63,
+     "date_utc": "2024-Jun-21 03:07:12.000",
+     "azimuth_deg": 46.360483775,
+     "elevation_deg": 4.069400731
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2460482.97,
+     "date_utc": "2024-Jun-21 11:16:48.000",
+     "azimuth_deg": 171.396082937,
+     "elevation_deg": 53.720321707
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2460482.985453897,
+     "date_utc": "2024-Jun-21 11:39:03.217",
+     "azimuth_deg": 180.000348603,
+     "elevation_deg": 53.928686687
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2460483.31,
+     "date_utc": "2024-Jun-21 19:26:24.000",
+     "azimuth_deg": 304.384071859,
+     "elevation_deg": 8.376854011
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2460483.380897108,
+     "date_utc": "2024-Jun-21 21:08:29.510",
+     "azimuth_deg": 325.940754757,
+     "elevation_deg": -0.576030621
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2460483.485952291,
+     "date_utc": "2024-Jun-21 23:39:46.278",
+     "azimuth_deg": 0.000206935,
+     "elevation_deg": -6.079281966
+    }
+   ]
+  },
+  {
+   "site": "lat60",
+   "longitude_deg": 10.75,
+   "latitude_deg": 60.0,
+   "body": "sun",
+   "date": "2025-12-21",
+   "rows": [
+    {
+     "kind": "sample0",
+     "jd_utc": 2461030.63,
+     "date_utc": "2025-Dec-21 03:07:12.000",
+     "azimuth_deg": 74.111649346,
+     "elevation_deg": -35.961473337
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2461030.8464816865,
+     "date_utc": "2025-Dec-21 08:18:56.018",
+     "azimuth_deg": 140.364020025,
+     "elevation_deg": -0.845410403
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2461030.9688662514,
+     "date_utc": "2025-Dec-21 11:15:10.044",
+     "azimuth_deg": 180.000145631,
+     "elevation_deg": 6.559396217
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2461030.97,
+     "date_utc": "2025-Dec-21 11:16:48.000",
+     "azimuth_deg": 180.37695673,
+     "elevation_deg": 6.558723355
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2461031.091248128,
+     "date_utc": "2025-Dec-21 14:11:23.838",
+     "azimuth_deg": 219.635327429,
+     "elevation_deg": -0.845515643
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2461031.31,
+     "date_utc": "2025-Dec-21 19:26:24.000",
+     "azimuth_deg": 286.678514301,
+     "elevation_deg": -36.354050019
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2461031.469039121,
+     "date_utc": "2025-Dec-21 23:15:24.980",
+     "azimuth_deg": 0.000243427,
+     "elevation_deg": -53.43924601
+    }
+   ]
+  },
+  {
+   "site": "lat60",
+   "longitude_deg": 10.75,
+   "latitude_deg": 60.0,
+   "body": "moon",
+   "date": "2025-12-21",
+   "rows": [
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2461030.5008273204,
+     "date_utc": "2025-Dec-21 00:01:11.480",
+     "azimuth_deg": 0.000258921,
+     "elevation_deg": -57.983229459
+    },
+    {
+     "kind": "sample0",
+     "jd_utc": 2461030.63,
+     "date_utc": "2025-Dec-21 03:07:12.000",
+     "azimuth_deg": 63.257319684,
+     "elevation_deg": -46.041305494
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2461030.9362378586,
+     "date_utc": "2025-Dec-21 10:28:10.951",
+     "azimuth_deg": 154.59917715,
+     "elevation_deg": -0.823124571
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2461030.97,
+     "date_utc": "2025-Dec-21 11:16:48.000",
+     "azimuth_deg": 164.865755509,
+     "elevation_deg": 1.274336348
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2461031.0188540057,
+     "date_utc": "2025-Dec-21 12:27:08.986",
+     "azimuth_deg": 180.000140983,
+     "elevation_deg": 2.491997958
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2461031.1059478982,
+     "date_utc": "2025-Dec-21 14:32:33.898",
+     "azimuth_deg": 206.839396524,
+     "elevation_deg": -0.823461691
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2461031.31,
+     "date_utc": "2025-Dec-21 19:26:24.000",
+     "azimuth_deg": 265.635085058,
+     "elevation_deg": -28.58483974
+    }
+   ]
+  },
+  {
+   "site": "lat60",
+   "longitude_deg": 10.75,
+   "latitude_deg": 60.0,
+   "body": "venus",
+   "date": "2025-12-21",
+   "rows": [
+    {
+     "kind": "sample0",
+     "jd_utc": 2461030.63,
+     "date_utc": "2025-Dec-21 03:07:12.000",
+     "azimuth_deg": 78.224236501,
+     "elevation_deg": -33.866496498
+    },
+    {
+     "kind": "rise",
+     "jd_utc": 2461030.83715904,
+     "date_utc": "2025-Dec-21 08:05:30.541",
+     "azimuth_deg": 141.162212003,
+     "elevation_deg": -0.575935926
+    },
+    {
+     "kind": "transit",
+     "jd_utc": 2461030.9570807223,
+     "date_utc": "2025-Dec-21 10:58:11.774",
+     "azimuth_deg": 180.000145531,
+     "elevation_deg": 6.527961307
+    },
+    {
+     "kind": "sample1",
+     "jd_utc": 2461030.97,
+     "date_utc": "2025-Dec-21 11:16:48.000",
+     "azimuth_deg": 184.288072931,
+     "elevation_deg": 6.4400407
+    },
+    {
+     "kind": "set",
+     "jd_utc": 2461031.0768450284,
+     "date_utc": "2025-Dec-21 13:50:39.410",
+     "azimuth_deg": 218.782823911,
+     "elevation_deg": -0.576034571
+    },
+    {
+     "kind": "sample2",
+     "jd_utc": 2461031.31,
+     "date_utc": "2025-Dec-21 19:26:24.000",
+     "azimuth_deg": 290.741841218,
+     "elevation_deg": -38.368940027
+    },
+    {
+     "kind": "lower_transit",
+     "jd_utc": 2461031.457615932,
+     "date_utc": "2025-Dec-21 22:58:58.017",
+     "azimuth_deg": 0.000243816,
+     "elevation_deg": -53.509311478
+    }
+   ]
+  }
+ ]
+}

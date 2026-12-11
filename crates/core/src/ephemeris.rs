@@ -498,7 +498,7 @@ impl Ephemeris {
         })
     }
 
-    fn instant(&self, tt: JulianDate) -> Result<Instant, TimeError> {
+    pub(crate) fn instant(&self, tt: JulianDate) -> Result<Instant, TimeError> {
         let tdb = self
             .time_scales
             .convert(Time::new(Scale::Tt, tt), Scale::Tdb)?;
@@ -517,8 +517,26 @@ impl Ephemeris {
         tdb: JulianDate,
         corr: Corrections,
     ) -> Result<Vector3, SpkError> {
+        self.observed_vector(target, tdb, corr, None)
+    }
+
+    /// The vector from an observer to a body in the GCRS (au) at one
+    /// instant, with the given corrections. `observer` is the observer's
+    /// GCRS position (au) and velocity (au/day) relative to the Earth's
+    /// centre; `None` is the geocentre.
+    pub(crate) fn observed_vector(
+        &self,
+        target: i32,
+        tdb: JulianDate,
+        corr: Corrections,
+        observer: Option<&BaryState>,
+    ) -> Result<Vector3, SpkError> {
         let et = ((tdb.jd1() - J2000) + tdb.jd2()) * SECONDS_PER_DAY;
-        let earth = self.bary(EARTH, et)?;
+        let mut earth = self.bary(EARTH, et)?;
+        if let Some(o) = observer {
+            earth.position = crate::astrometry::add(&earth.position, &o.position);
+            earth.velocity = crate::astrometry::add(&earth.velocity, &o.velocity);
+        }
         let eb = earth.position;
 
         // 1. Light-time.

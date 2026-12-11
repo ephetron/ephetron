@@ -158,6 +158,39 @@ class Ephemeris:
         latitude: FloatArray,
         longitude: FloatArray,
     ) -> list[FloatArray]: ...
+    def horizontal(
+        self,
+        body_name: str,
+        jd1: FloatArray,
+        jd2: FloatArray,
+        scale_name: str,
+        latitude: FloatArray,
+        longitude: FloatArray,
+        height: FloatArray,
+        light_time: bool,
+        deflection: bool,
+        aberration: bool,
+    ) -> tuple[FloatArray, FloatArray, FloatArray]: ...
+    def rise_transit_set(
+        self,
+        body_name: str,
+        jd1: float,
+        jd2: float,
+        scale_name: str,
+        latitude: float,
+        longitude: float,
+        height: float,
+        limb: str,
+        refraction: tuple[float, float] | None,
+        horizon: float,
+    ) -> tuple[_Event, _Event, _Event, _Event, bool, bool]: ...
+    def equation_of_time(self, jd1: FloatArray, jd2: FloatArray, scale_name: str) -> FloatArray: ...
+
+_Event = tuple[float, float] | None
+
+def refraction(
+    apparent_altitude: FloatArray, pressure_hpa: float, temperature_c: float
+) -> FloatArray: ...
 
 class HouseError(ValueError): ...
 

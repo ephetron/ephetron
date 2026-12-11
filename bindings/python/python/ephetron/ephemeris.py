@@ -28,6 +28,13 @@ from ephetron._core import SpkKernel
 from ephetron.earth import nutation
 from ephetron.houses import Houses, HouseSystemName, _result
 from ephetron.kernels import open_kernel
+from ephetron.riseset import (
+    STANDARD_REFRACTION,
+    Horizontal,
+    LimbName,
+    Refraction,
+    RiseTransitSet,
+)
 from ephetron.time import ModelReport, Time, TimeScales
 
 __all__ = [
@@ -508,3 +515,97 @@ class Ephemeris:
         shape, (a, b, lat, lon) = flatten(t.jd1, t.jd2, latitude, longitude)
         out = self._core.houses(system, a, b, t.scale.value, lat, lon)
         return _result(shape, out)
+
+    @overload
+    def horizontal(
+        self,
+        body: BodyName,
+        t: Time[float],
+        *,
+        latitude: float,
+        longitude: float,
+        height: float = ...,
+        corrections: CorrectionsName | Corrections = ...,
+    ) -> Horizontal[float]: ...
+    @overload
+    def horizontal(
+        self,
+        body: BodyName,
+        t: Time[FloatArray],
+        *,
+        latitude: npt.ArrayLike,
+        longitude: npt.ArrayLike,
+        height: npt.ArrayLike = ...,
+        corrections: CorrectionsName | Corrections = ...,
+    ) -> Horizontal[FloatArray]: ...
+    def horizontal(
+        self,
+        body: BodyName,
+        t: Time[Any],
+        *,
+        latitude: npt.ArrayLike,
+        longitude: npt.ArrayLike,
+        height: npt.ArrayLike = 0.0,
+        corrections: CorrectionsName | Corrections = "apparent",
+    ) -> Horizontal[Any]:
+        """Topocentric azimuth and altitude (no refraction) of ``body`` at
+        ``t`` for an observer at geodetic ``latitude``, east ``longitude``
+        (radians) and ``height`` (metres, WGS 84). Arguments broadcast."""
+        c = Corrections.named(corrections)
+        shape, (a, b, lat, lon, h) = flatten(t.jd1, t.jd2, latitude, longitude, height)
+        az, alt, dist = self._core.horizontal(
+            body, a, b, t.scale.value, lat, lon, h, c.light_time, c.deflection, c.aberration
+        )
+        return Horizontal(shaped(az, shape), shaped(alt, shape), shaped(dist, shape))
+
+    def rise_transit_set(
+        self,
+        body: BodyName,
+        start: Time[float],
+        *,
+        latitude: float,
+        longitude: float,
+        height: float = 0.0,
+        limb: LimbName = "upper",
+        refraction: Refraction | None = STANDARD_REFRACTION,
+        horizon: float = 0.0,
+    ) -> RiseTransitSet:
+        """Rising, transits and setting of ``body`` in the day from ``start``.
+
+        An event happens when the ``limb`` (``"upper"`` by default,
+        ``"center"`` or ``"lower"``) reaches the apparent altitude
+        ``horizon`` (radians; 0 by default, negative for the dip seen from
+        a height), with ``refraction`` (Bennett, standard conditions by
+        default; ``None`` for airless). Times are found to 0.1 ms; the day is
+        sampled every 10 minutes, so a body that only grazes the horizon
+        for less than that can be missed. When the body does not rise or
+        set, ``always_above`` or ``always_below`` says why.
+        """
+        ref = None if refraction is None else (refraction.pressure_hpa, refraction.temperature_c)
+        rise, transit, set_, lower, above, below = self._core.rise_transit_set(
+            body,
+            float(start.jd1),
+            float(start.jd2),
+            start.scale.value,
+            float(latitude),
+            float(longitude),
+            float(height),
+            limb,
+            ref,
+            float(horizon),
+        )
+
+        def time(e: tuple[float, float] | None) -> Time[float] | None:
+            return None if e is None else Time._from_normalized(e[0], e[1], start.scale)
+
+        return RiseTransitSet(time(rise), time(transit), time(set_), time(lower), above, below)
+
+    @overload
+    def equation_of_time(self, t: Time[float]) -> float: ...
+    @overload
+    def equation_of_time(self, t: Time[FloatArray]) -> FloatArray: ...
+    def equation_of_time(self, t: Time[Any]) -> Any:
+        """The equation of time at ``t``: apparent minus mean solar time, as
+        an angle in radians (multiply by 720/π for minutes)."""
+        shape, (a, b) = flatten(t.jd1, t.jd2)
+        return shaped(self._core.equation_of_time(a, b, t.scale.value), shape)

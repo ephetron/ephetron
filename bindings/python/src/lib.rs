@@ -9,6 +9,7 @@ mod batch;
 mod earth;
 mod ephemeris;
 mod houses;
+mod riseset;
 mod time;
 
 use std::path::PathBuf;
@@ -136,5 +137,6 @@ fn core_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
     earth::register(m)?;
     ephemeris::register(m)?;
     houses::register(m)?;
+    riseset::register(m)?;
     Ok(())
 }
