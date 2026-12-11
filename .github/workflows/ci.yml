@@ -338,7 +338,7 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           tag=latest
           case "$version" in *-*) tag=next ;; esac
-          npm publish "npm/ephetron-$version.tgz" --provenance --access public --tag "$tag"
+          npm publish "./npm/ephetron-$version.tgz" --provenance --access public --tag "$tag"
 
   github-release:
     name: GitHub release
