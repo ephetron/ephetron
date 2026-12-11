@@ -202,7 +202,9 @@ jobs:
           '
       - name: Pack for the release
         if: matrix.node == '24'
-        run: npm pack --pack-destination "$RUNNER_TEMP/npm"
+        run: |
+          mkdir -p "$RUNNER_TEMP/npm"
+          npm pack --pack-destination "$RUNNER_TEMP/npm"
       - uses: actions/upload-artifact@v4
         if: matrix.node == '24'
         with:
