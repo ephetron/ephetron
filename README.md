@@ -4,8 +4,8 @@ A high-precision, open-source ephemeris library: planetary positions, time
 scales, ayanamsas, house cusps and rise/set times, built on public-domain NASA
 JPL ephemerides and validated against JPL Horizons.
 
-One Rust core, with packages for Python (first), JavaScript and more, giving
-the same results in every language.
+One Rust core, with packages for Python, JavaScript (WebAssembly) and Rust,
+giving the same results in every language.
 
 **Status:** alpha. The 0.1 API is settled; `0.1.0-alpha.1` is a preview
 release while the last reference values are checked.
@@ -13,6 +13,7 @@ release while the last reference values are checked.
 ```sh
 pip install --pre ephetron     # Python 3.11+, wheels for Linux, macOS, Windows
 cargo add ephetron@0.1.0-alpha.1
+npm install ephetron           # from 0.1.1: Node 22+ and browsers
 ```
 
 ## Quick start (Python)
@@ -34,6 +35,25 @@ cargo add ephetron@0.1.0-alpha.1
 ```
 
 Angles are radians; every function also takes NumPy arrays of times.
+
+## Quick start (JavaScript)
+
+The npm package runs in Node 22+ and browsers. It does no network access:
+give it the kernel's bytes (see [the JavaScript guide](https://github.com/ephetron/ephetron/blob/main/docs/javascript.md)).
+
+```js
+import { readFile } from "node:fs/promises";
+import { Ephemeris } from "ephetron";
+
+const eph = new Ephemeris(await readFile("de440s.bsp"));
+const t = eph.timeScales.utc(2024, 3, 20, 3, 6);
+const moon = eph.siderealPosition("moon", t, { ayanamsa: "lahiri" });
+console.log(((moon.longitude * 180) / Math.PI).toFixed(4));
+```
+
+```text
+99.6211
+```
 
 ## Features (0.1)
 

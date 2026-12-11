@@ -2,4 +2,5 @@
 /node_modules/
 /ts/core/
 /test/.reference/
+/test/.docs/
 *.tgz

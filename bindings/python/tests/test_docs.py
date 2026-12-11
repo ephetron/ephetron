@@ -4,7 +4,9 @@
   README) are doctests: each file runs in one namespace, in order, and the
   outputs shown must match.
 - Rust blocks are run by ``cargo test`` (the crate includes
-  ``docs/rust.md``); other fenced blocks must be shell, TOML or text.
+  ``docs/rust.md``), and JavaScript blocks by the npm package's tests
+  (``bindings/wasm/test/docs.test.mjs``); other fenced blocks must be shell,
+  TOML or text.
 - Docstring examples in the package run as doctests.
 - The scripts in ``examples/`` run with their default arguments.
 
@@ -29,8 +31,8 @@ ROOT = Path(__file__).resolve().parents[3]
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 DOCS = sorted([ROOT / "README.md", *(ROOT / "docs").glob("*.md")])
 
-FENCE = re.compile(r"^```([\w-]*)\n(.*?)^```$", re.S | re.M)
-NOT_RUN_HERE = {"rust", "sh", "toml", "text"}
+FENCE = re.compile(r"^```([\w-]*)[^\n]*\n(.*?)^```$", re.S | re.M)
+NOT_RUN_HERE = {"rust", "js", "sh", "toml", "text"}
 RUST_DOCS_INCLUDED_BY = ROOT / "crates" / "core" / "src" / "lib.rs"
 OPTIONS = doctest.ELLIPSIS | doctest.NORMALIZE_WHITESPACE
 

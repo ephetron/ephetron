@@ -1,7 +1,7 @@
 # Changelog
 
-All notable changes. The Rust crate and the Python package share one version
-number. A change to numeric output beyond the documented tolerance is listed
+All notable changes. The Rust crate, the Python package and the npm package
+share one version number. A change to numeric output beyond the documented tolerance is listed
 with its size.
 
 ## 0.1.1 (unreleased)
@@ -15,7 +15,13 @@ is skipped: that version number cannot be used on PyPI.)
   shorter span. Records are copied unchanged, so results equal the
   original's. DE440s cut to 1899–2101 (every date 1900–2100) is 22.1 MB
   (32.7 MB in full).
-- The core builds for `wasm32-unknown-unknown` (checked in CI).
+- JavaScript: the npm package `ephetron`, the core compiled to
+  WebAssembly, for Node 22+ and browsers, with TypeScript types. Same API as
+  Python with JavaScript names (`siderealPosition`), options objects and
+  `Float64Array` batches; kernels are given as bytes (no network access).
+  Checked in CI against the Horizons fixtures with DE440s and with the web
+  subset, and against the native core (most values bit-identical; tolerances
+  in docs/accuracy.md). See docs/javascript.md.
 
 ## 0.1.0-alpha.1 (Python `0.1.0a1`)
 
