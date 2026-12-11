@@ -7,3 +7,13 @@ This product includes software derived from ERFA (Essential Routines for
 Fundamental Astronomy), https://github.com/liberfa/erfa, distributed under
 the BSD 3-Clause licence; see LICENSE-ERFA. Each Rust source file that
 contains such code names the ERFA routines it derives from.
+
+The built-in ΔT table includes data derived from L. V. Morrison,
+F. R. Stephenson, C. Y. Hohenkerk and M. Zawilski, "Addendum 2020 to
+'Measurement of the Earth's rotation: 720 BC to AD 2015'", Proc. R. Soc. A
+477: 20200776 (2021), electronic supplementary material Table S15,
+doi:10.6084/m9.figshare.13885863, licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). The cubic spline
+coefficients are evaluated and resampled; values from 1973 onwards come
+instead from the IERS Rapid Service/Prediction Centre at the US Naval
+Observatory (finals2000A, a work of the US Government).
