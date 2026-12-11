@@ -19,6 +19,7 @@ use ephetron::spk::{Segment, Spk, SpkError};
 use pyo3::create_exception;
 use pyo3::exceptions::{PyOSError, PyValueError};
 use pyo3::prelude::*;
+use pyo3::types::PyBytes;
 
 create_exception!(
     ephetron,
@@ -121,6 +122,24 @@ impl PySpk {
             .detach(|| self.inner.state(target, center, et))
             .map_err(|e| to_py_err(&e))?;
         Ok((st.position, st.velocity))
+    }
+
+    /// The bytes of a new kernel with only `targets` (NAIF IDs; `None` for
+    /// all) and the segments chaining them to the barycentre, over
+    /// `start_et` to `end_et` (TDB seconds past J2000). Records are copied
+    /// unchanged.
+    #[pyo3(signature = (targets=None, start_et=f64::NEG_INFINITY, end_et=f64::INFINITY))]
+    fn subset<'py>(
+        &self,
+        py: Python<'py>,
+        targets: Option<Vec<i32>>,
+        start_et: f64,
+        end_et: f64,
+    ) -> PyResult<Bound<'py, PyBytes>> {
+        let bytes = py
+            .detach(|| self.inner.subset(targets.as_deref(), start_et, end_et))
+            .map_err(|e| to_py_err(&e))?;
+        Ok(PyBytes::new(py, &bytes))
     }
 }
 

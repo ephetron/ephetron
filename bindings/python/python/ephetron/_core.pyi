@@ -1,4 +1,5 @@
 import os
+from collections.abc import Sequence
 
 import numpy as np
 import numpy.typing as npt
@@ -35,6 +36,16 @@ class SpkKernel:
     def state(self, target: int, center: int, et: float) -> tuple[list[float], list[float]]:
         """Position (km) and velocity (km/s) of `target` relative to `center`
         at `et`, TDB seconds past J2000."""
+    def subset(
+        self,
+        targets: Sequence[int] | None = None,
+        start_et: float = ...,
+        end_et: float = ...,
+    ) -> bytes:
+        """The bytes of a new kernel with only `targets` (NAIF IDs; None for
+        all) and the segments chaining them to the barycentre, over
+        `start_et` to `end_et` (TDB seconds past J2000). Records are copied
+        unchanged."""
 
 class TimeError(ValueError): ...
 class UtcRangeError(TimeError): ...

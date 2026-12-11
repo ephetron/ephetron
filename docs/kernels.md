@@ -64,4 +64,57 @@ relative to its centre, at TDB seconds past J2000;
 `Ephemeris.barycentric_state` chains segments to the solar-system
 barycentre.
 
+## Smaller kernels
+
+A web or mobile app rarely needs all of DE440s. `ephetron.kernels.subset`
+writes a kernel with fewer bodies and a shorter span:
+
+```pycon
+>>> from ephetron.kernels import subset
+>>> import tempfile, pathlib
+>>> out = pathlib.Path(tempfile.mkdtemp()) / "de440s-1900-2100.bsp"
+>>> web = subset(
+...     path,
+...     out,
+...     bodies=["sun", "moon", "mercury", "venus", "mars", "jupiter",
+...             "saturn", "uranus", "neptune", "pluto"],
+...     start=ephetron.Time.from_calendar(1900, 1, 1, scale="tdb"),
+...     end=ephetron.Time.from_calendar(2100, 1, 1, scale="tdb"),
+... )
+>>> round(web.stat().st_size / 1e6, 1)
+21.8
+>>> small = ephetron.Ephemeris(web)
+>>> t = small.time_scales.utc(2024, 3, 20, 3, 6)
+>>> small.position("moon", t) == eph.position("moon", t)
+True
+```
+
+The Chebyshev records are copied unchanged, so positions from a subset
+are identical to those from the original wherever the subset has data;
+outside its span it raises `KernelError`. The Earth is always kept
+(positions are geocentric), and so are the segments that chain each body
+to the solar-system barycentre. Bodies can also be given as NAIF IDs.
+`SpkKernel.subset(targets, start_et, end_et)` returns the bytes instead
+of writing a file.
+
+The same tool is a command-line program in the repository:
+
+```sh
+cargo run -p ephetron-kernel-tools --release -- \
+    subset de440s.bsp de440s-1900-2100.bsp --start 1900 --end 2100
+cargo run -p ephetron-kernel-tools --release -- info de440s-1900-2100.bsp
+```
+
+Sizes of DE440s subsets with the Sun, Moon, planets and Earth (the Moon is
+about two thirds of each):
+
+| Span | Size |
+|------|------|
+| 1849–2150 (all of DE440s) | 32.7 MB |
+| 1900–2100 (recommended for the web) | 21.8 MB |
+| 1950–2050 | 11.0 MB |
+
+The coefficients barely compress (gzip saves about 5 %, Brotli about
+11 %).
+
 Next: [Models and accuracy](accuracy.md).

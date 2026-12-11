@@ -1,27 +1,35 @@
-"""Download, verify and open JPL SPK kernels.
+"""Download, verify, open and subset JPL SPK kernels.
 
 Kernels are not shipped with the package. :func:`download` fetches a known
 kernel from JPL, checks its size and pinned SHA-256, and stores it in a user
 cache directory. Any kernel file can also be opened directly with
-:func:`open_kernel`, which works offline.
+:func:`open_kernel`, which works offline. :func:`subset` writes a smaller
+kernel with fewer bodies and a shorter time span.
 """
 
 from __future__ import annotations
 
 import hashlib
+import math
 import os
 import ssl
 import sys
 import tempfile
 import urllib.request
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING, Any, Literal
 
 import truststore
 
 from ephetron._core import KernelError, SpkKernel
 
-__all__ = ["KNOWN_KERNELS", "KernelInfo", "cache_dir", "download", "open_kernel"]
+if TYPE_CHECKING:
+    from ephetron.ephemeris import BodyName
+    from ephetron.time import Time
+
+__all__ = ["KNOWN_KERNELS", "KernelInfo", "cache_dir", "download", "open_kernel", "subset"]
 
 _CHUNK = 1 << 20
 
@@ -161,3 +169,72 @@ def open_kernel(source: str | os.PathLike[str]) -> SpkKernel:
     if isinstance(source, str) and source in KNOWN_KERNELS and not Path(source).exists():
         return SpkKernel(download(source))
     return SpkKernel(source)
+
+
+# The NAIF IDs Ephemeris reads for each body (planet_center="barycenter").
+_NAIF_IDS = {
+    "sun": 10,
+    "moon": 301,
+    "mercury": 199,
+    "venus": 299,
+    "mars": 4,
+    "jupiter": 5,
+    "saturn": 6,
+    "uranus": 7,
+    "neptune": 8,
+    "pluto": 9,
+    "earth": 399,
+}
+
+
+def _et(t: Time[Any]) -> float:
+    from ephetron.time import TimeScales
+
+    if t.shape != ():
+        raise ValueError("start and end must be single times")
+    tdb = TimeScales().convert(t, "tdb")
+    return float(((tdb.jd1 - 2451545.0) + tdb.jd2) * 86400.0)
+
+
+def subset(
+    source: str | os.PathLike[str] | SpkKernel,
+    destination: str | os.PathLike[str],
+    *,
+    bodies: Sequence[BodyName | Literal["earth"] | int] | None = None,
+    start: Time[float] | None = None,
+    end: Time[float] | None = None,
+) -> Path:
+    """Writes a kernel with only some bodies and dates of ``source``, and
+    returns its path.
+
+    ``bodies`` are body names (as for :meth:`ephetron.Ephemeris.position`,
+    or ``"earth"``) or NAIF IDs; by default every body is kept. The Earth is
+    always kept, since positions are geocentric, and so are the segments
+    that chain each body to the solar-system barycentre. ``start`` and
+    ``end`` (any time scale) bound the dates kept; by default the source's.
+
+    The Chebyshev records are copied unchanged, so positions from the
+    subset are identical to those from ``source`` wherever the subset has
+    data. Raises :class:`KernelError` if a body is missing or has no data
+    in the span.
+    """
+    kernel = source if isinstance(source, SpkKernel) else open_kernel(source)
+    targets: list[int] | None = None
+    if bodies is not None:
+        targets = []
+        for b in bodies:
+            if isinstance(b, str):
+                try:
+                    targets.append(_NAIF_IDS[b])
+                except KeyError:
+                    raise ValueError(f"unknown body {b!r}") from None
+            else:
+                targets.append(int(b))
+        if 399 not in targets:
+            targets.append(399)
+    start_et = -math.inf if start is None else _et(start)
+    end_et = math.inf if end is None else _et(end)
+    data = kernel.subset(targets, start_et, end_et)
+    dest = Path(destination)
+    dest.write_bytes(data)
+    return dest

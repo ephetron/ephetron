@@ -15,8 +15,8 @@ pub(crate) const RECORD_LEN: usize = 1024;
 /// FTP validation string written by the SPICE Toolkit into the file record.
 /// If present, it must be intact; damage means the file went through an
 /// ASCII-mode transfer.
-const FTP_STRING: &[u8] = b"FTPSTR:\r:\n:\r\n:\r\x00:\x81:\x10\xce:ENDFTP";
-const FTP_OFFSET: usize = 699;
+pub(crate) const FTP_STRING: &[u8] = b"FTPSTR:\r:\n:\r\n:\r\x00:\x81:\x10\xce:ENDFTP";
+pub(crate) const FTP_OFFSET: usize = 699;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Endian {
@@ -105,6 +105,35 @@ impl Daf {
     /// Number of integer components in each summary.
     pub(crate) fn ni(&self) -> usize {
         self.ni
+    }
+
+    /// The comment area's text: records 2 to FWARD − 1, 1000 characters
+    /// each, NUL ending each line and EOT (0x04) ending the text.
+    pub(crate) fn comments(&self) -> String {
+        let mut text = Vec::new();
+        for record in 2..self.fward {
+            let base = (record - 1) * RECORD_LEN;
+            let Some(chunk) = self.bytes.get(base..base + 1000) else {
+                break;
+            };
+            if let Some(end) = chunk.iter().position(|&b| b == 0x04) {
+                text.extend_from_slice(&chunk[..end]);
+                break;
+            }
+            text.extend_from_slice(chunk);
+        }
+        let text: Vec<u8> = text
+            .into_iter()
+            .map(|b| if b == 0 { b'\n' } else { b })
+            .collect();
+        String::from_utf8_lossy(&text).into_owned()
+    }
+
+    /// The internal file name from the file record.
+    pub(crate) fn internal_name(&self) -> String {
+        String::from_utf8_lossy(&self.bytes[16..76])
+            .trim_end_matches([' ', '\0'])
+            .to_owned()
     }
 
     /// Total number of 8-byte words in the file.

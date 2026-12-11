@@ -22,6 +22,7 @@ module ephetron
     staticmethod from_bytes(data)
     def segments(self, /)
     def state(self, /, target, center, et)
+    def subset(self, /, targets=None, start_et=Ellipsis, end_et=Ellipsis)
   class SpkSegment(object)
     property center
     property data_type
@@ -145,6 +146,7 @@ module ephetron.kernels
   def cache_dir() -> 'Path'
   def download(name: 'str' = 'de440s.bsp', *, directory: 'str | os.PathLike[str] | None' = None, force: 'bool' = False) -> 'Path'
   def open_kernel(source: 'str | os.PathLike[str]') -> 'SpkKernel'
+  def subset(source: 'str | os.PathLike[str] | SpkKernel', destination: 'str | os.PathLike[str]', *, bodies: "Sequence[BodyName | Literal['earth'] | int] | None" = None, start: 'Time[float] | None' = None, end: 'Time[float] | None' = None) -> 'Path'
 
 module ephetron.riseset
   class Horizontal(Generic)

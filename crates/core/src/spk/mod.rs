@@ -15,6 +15,7 @@
 //! reference frame (frame 1, ICRF/J2000, for the DE series).
 
 mod daf;
+mod subset;
 
 use std::fmt;
 use std::path::Path;
@@ -44,6 +45,9 @@ pub enum SpkError {
         /// NAIF ID of the center body.
         center: i32,
     },
+    /// A subset of the kernel cannot be made as asked
+    /// ([`Spk::subset`]).
+    Subset(String),
     /// The kernel covers this target and center, but not at this time.
     OutOfRange {
         /// NAIF ID of the target body.
@@ -69,6 +73,7 @@ impl fmt::Display for SpkError {
                     "kernel has no segment for target {target} relative to center {center}"
                 )
             }
+            SpkError::Subset(msg) => write!(f, "cannot subset the kernel: {msg}"),
             SpkError::OutOfRange { target, center, et } => write!(
                 f,
                 "time {et} s past J2000 TDB is outside the kernel's coverage \
@@ -104,6 +109,27 @@ struct ChebLayout {
     coefficients: usize,
     /// 3 for type 2 (position), 6 for type 3 (position and velocity).
     components: usize,
+}
+
+impl ChebLayout {
+    /// Index of the record whose interval contains `et`. Times before the
+    /// first record use it, and the last record also takes the segment's
+    /// end time.
+    fn record_index(&self, et: f64) -> usize {
+        let raw = ((et - self.init) / self.interval).floor();
+        #[allow(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            clippy::cast_precision_loss
+        )]
+        if raw <= 0.0 {
+            0
+        } else if raw >= self.records as f64 {
+            self.records - 1
+        } else {
+            raw as usize
+        }
+    }
 }
 
 /// One segment of an SPK kernel.
@@ -269,21 +295,7 @@ impl Spk {
     }
 
     fn evaluate_cheb(&self, start_addr: usize, layout: &ChebLayout, et: f64) -> State {
-        // Index of the record whose interval contains `et`. The last record
-        // also takes the segment's end time.
-        let raw = ((et - layout.init) / layout.interval).floor();
-        #[allow(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            clippy::cast_precision_loss
-        )]
-        let index = if raw <= 0.0 {
-            0
-        } else if raw >= layout.records as f64 {
-            layout.records - 1
-        } else {
-            raw as usize
-        };
+        let index = layout.record_index(et);
         let rec = start_addr + index * layout.record_len;
         let mid = self.daf.word(rec);
         let radius = self.daf.word(rec + 1);
