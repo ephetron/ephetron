@@ -454,7 +454,7 @@ class TimeScales:
             2000A, GAST within a few mas).
     """
 
-    __slots__ = ("_core",)
+    __slots__ = ("_core", "_nutation")
 
     def __init__(
         self,
@@ -486,6 +486,7 @@ class TimeScales:
             eop = (_float_list(t.mjd), _float_list(t.ut1_minus_utc), t.name)
         elif ut1_minus_utc is not None:
             dut1 = float(ut1_minus_utc)
+        self._nutation: NutationModelName = nutation
         self._core = _core.TimeScales(
             utc_beyond_table,
             text,
@@ -497,6 +498,11 @@ class TimeScales:
             eop,
             nutation,
         )
+
+    @property
+    def nutation(self) -> NutationModelName:
+        """The nutation model."""
+        return self._nutation
 
     def describe(self) -> ModelReport:
         """The names and versions of the models in use."""

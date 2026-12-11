@@ -44,7 +44,7 @@ const SSB: i32 = 0;
 /// NAIF ID of the Sun.
 const SUN: i32 = 10;
 /// NAIF ID of the Earth.
-const EARTH: i32 = 399;
+pub(crate) const EARTH: i32 = 399;
 
 /// Step for the central differences that give speeds, days (1 minute).
 const SPEED_STEP_DAYS: f64 = 1.0 / 1440.0;
@@ -362,17 +362,17 @@ pub struct EphemerisReport {
 
 /// A barycentric state in au and au/day.
 #[derive(Debug, Clone, Copy)]
-struct BaryState {
-    position: Vector3,
-    velocity: Vector3,
+pub(crate) struct BaryState {
+    pub(crate) position: Vector3,
+    pub(crate) velocity: Vector3,
 }
 
 /// The time arguments of one evaluation: TT for the frame, TDB for the
 /// kernels.
 #[derive(Debug, Clone, Copy)]
-struct Instant {
-    tt: JulianDate,
-    tdb: JulianDate,
+pub(crate) struct Instant {
+    pub(crate) tt: JulianDate,
+    pub(crate) tdb: JulianDate,
 }
 
 /// Geocentric positions from JPL kernels.
@@ -486,7 +486,7 @@ impl Ephemeris {
         )))
     }
 
-    fn bary(&self, target: i32, et: f64) -> Result<BaryState, SpkError> {
+    pub(crate) fn bary(&self, target: i32, et: f64) -> Result<BaryState, SpkError> {
         let s = self.barycentric_state(target, et)?;
         let v = SECONDS_PER_DAY / AU_KM;
         Ok(BaryState {
@@ -571,7 +571,7 @@ impl Ephemeris {
     }
 
     /// Geocentric GCRS vector of a star (unit vector) at one instant.
-    fn star_vector(
+    pub(crate) fn star_vector(
         &self,
         star: &Star,
         tdb: JulianDate,
@@ -619,10 +619,19 @@ impl Ephemeris {
         frame: Frame,
         f: impl Fn(Instant) -> Result<Vector3, SpkError>,
     ) -> Result<Position, EphemerisError> {
+        self.sampled(t, |at| Ok(self.spherical(&f(at)?, at, frame)))
+    }
+
+    /// Evaluates `f` (longitude, latitude, distance at an instant) at `t`
+    /// and ±1 minute of TT, and returns the values with their speeds.
+    pub(crate) fn sampled(
+        &self,
+        t: Time,
+        f: impl Fn(Instant) -> Result<(f64, f64, f64), EphemerisError>,
+    ) -> Result<Position, EphemerisError> {
         let tt = self.tt_of(t)?;
         let eval = |dt: f64| -> Result<(f64, f64, f64), EphemerisError> {
-            let at = self.instant(tt.add_days(dt)?)?;
-            Ok(self.spherical(&f(at)?, at, frame))
+            f(self.instant(tt.add_days(dt)?)?)
         };
         let (lon, lat, dist) = eval(0.0)?;
         let (lon_m, lat_m, dist_m) = eval(-SPEED_STEP_DAYS)?;

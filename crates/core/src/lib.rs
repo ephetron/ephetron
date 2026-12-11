@@ -7,9 +7,11 @@
 //! C) call it and add nothing to the numerics.
 
 pub mod astrometry;
+pub mod ayanamsa;
 pub mod batch;
 pub mod earth;
 pub mod ephemeris;
+pub mod lunar;
 pub mod spk;
 pub mod stars;
 pub mod time;

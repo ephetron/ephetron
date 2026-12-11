@@ -135,3 +135,17 @@ class Ephemeris:
         aberration: bool,
         frame_name: str,
     ) -> tuple[FloatArray, FloatArray, FloatArray, FloatArray, FloatArray, FloatArray]: ...
+    def lunar_point(
+        self, point_name: str, jd1: FloatArray, jd2: FloatArray, scale_name: str, frame_name: str
+    ) -> tuple[FloatArray, FloatArray, FloatArray, FloatArray, FloatArray, FloatArray]: ...
+    def ayanamsa(
+        self,
+        kind: str,
+        name: str,
+        a: float,
+        b: float,
+        star_data: StarTuple | None,
+        jd1: FloatArray,
+        jd2: FloatArray,
+        scale_name: str,
+    ) -> tuple[FloatArray, FloatArray]: ...

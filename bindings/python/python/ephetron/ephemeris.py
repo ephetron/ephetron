@@ -15,27 +15,37 @@ the nutation model of the :class:`~ephetron.time.TimeScales`.
 from __future__ import annotations
 
 import os
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Generic, Literal, TypeAlias, TypeVar, overload
+
+import numpy as np
 
 from ephetron import _core
 from ephetron._array import FloatArray, flatten, shaped
 from ephetron._core import SpkKernel
+from ephetron.earth import nutation
 from ephetron.kernels import open_kernel
 from ephetron.time import ModelReport, Time, TimeScales
 
 __all__ = [
     "HIPPARCOS_EPOCH_JD",
+    "AyanamsaName",
+    "AyanamsaSpec",
+    "AyanamsaValue",
     "BodyName",
     "Corrections",
     "CorrectionsName",
     "Ephemeris",
     "EphemerisReport",
     "FrameName",
+    "LinearAyanamsa",
+    "LunarPointName",
     "PlanetCenterName",
     "Position",
+    "PrecessingAyanamsa",
     "Star",
+    "StarAyanamsa",
 ]
 
 BodyName: TypeAlias = Literal[
@@ -50,6 +60,10 @@ FrameName: TypeAlias = Literal[
 ]
 CorrectionsName: TypeAlias = Literal["apparent", "astrometric", "geometric"]
 PlanetCenterName: TypeAlias = Literal["barycenter", "body"]
+LunarPointName: TypeAlias = Literal["mean-node", "true-node", "mean-apogee", "osculating-apogee"]
+AyanamsaName: TypeAlias = Literal[
+    "lahiri", "krishnamurti", "raman", "fagan-bradley", "yukteshwar", "true-chitra"
+]
 KernelSource: TypeAlias = "str | os.PathLike[str] | SpkKernel"
 
 HIPPARCOS_EPOCH_JD = 2448349.0625
@@ -157,6 +171,57 @@ class EphemerisReport:
     """Which point represents Mars to Pluto."""
     apparent_place: str
     """The apparent-place chain."""
+
+
+@dataclass(frozen=True)
+class AyanamsaValue(Generic[F]):
+    """An ayanamsa's value, radians: scalars, or arrays of the shape of the
+    times."""
+
+    mean: F
+    """From the mean equinox of date: subtract it from mean-ecliptic
+    longitudes."""
+    true_equinox: F
+    """From the true equinox of date (mean + Δψ): subtract it from
+    true-ecliptic longitudes."""
+
+
+@dataclass(frozen=True)
+class PrecessingAyanamsa:
+    """A user-defined ayanamsa: ``value`` (radians, from the mean equinox)
+    at ``epoch_jd`` (TT), carried with the IAU 2006 general precession in
+    longitude."""
+
+    epoch_jd: float
+    value: float
+    name: str = "user"
+
+
+@dataclass(frozen=True)
+class LinearAyanamsa:
+    """A user-defined ayanamsa: ``rate`` (radians per Julian year) times the
+    Julian years since ``zero_year``."""
+
+    zero_year: float
+    rate: float
+    name: str = "user"
+
+
+@dataclass(frozen=True)
+class StarAyanamsa:
+    """A user-defined ayanamsa holding ``star`` at sidereal ``longitude``
+    (radians), from its apparent place in the true ecliptic of date."""
+
+    star: Star
+    longitude: float
+    name: str = "user"
+
+
+AyanamsaSpec: TypeAlias = (
+    "AyanamsaName | PrecessingAyanamsa | LinearAyanamsa | StarAyanamsa | Callable[[Time[Any]], Any]"
+)
+"""A built-in ayanamsa's name, a user definition, or a function of a
+:class:`~ephetron.time.Time` returning the mean ayanamsa in radians."""
 
 
 def _kernel(source: KernelSource) -> SpkKernel:
@@ -289,3 +354,117 @@ class Ephemeris:
             star._tuple(), a, b, t.scale.value, c.deflection, c.aberration, frame
         )
         return Position(*(shaped(x, shape) for x in out))
+
+    @overload
+    def lunar_point(
+        self, point: LunarPointName, t: Time[float], *, frame: FrameName = ...
+    ) -> Position[float]: ...
+    @overload
+    def lunar_point(
+        self, point: LunarPointName, t: Time[FloatArray], *, frame: FrameName = ...
+    ) -> Position[FloatArray]: ...
+    def lunar_point(
+        self,
+        point: LunarPointName,
+        t: Time[Any],
+        *,
+        frame: FrameName = "true-ecliptic-of-date",
+    ) -> Position[Any]:
+        """A point of the Moon's orbit at ``t``, in the mean or true ecliptic
+        of date.
+
+        ``"mean-node"`` and ``"mean-apogee"`` are the mean elements of Simon
+        et al. (1994) (IERS Conventions); latitude 0, distance NaN.
+        ``"true-node"`` and ``"osculating-apogee"`` come from the osculating
+        orbit of the geometric geocentric Moon; the node has latitude 0 and
+        distance NaN, the apogee its own latitude and distance a(1 + e).
+        """
+        shape, (a, b) = flatten(t.jd1, t.jd2)
+        out = self._core.lunar_point(point, a, b, t.scale.value, frame)
+        return Position(*(shaped(x, shape) for x in out))
+
+    @overload
+    def ayanamsa(self, ayanamsa: AyanamsaSpec, t: Time[float]) -> AyanamsaValue[float]: ...
+    @overload
+    def ayanamsa(
+        self, ayanamsa: AyanamsaSpec, t: Time[FloatArray]
+    ) -> AyanamsaValue[FloatArray]: ...
+    def ayanamsa(self, ayanamsa: AyanamsaSpec, t: Time[Any]) -> AyanamsaValue[Any]:
+        """The ayanamsa at ``t``, from the mean and the true equinox of date.
+
+        Built-in names: ``"lahiri"`` (23°15'00" on 1956-03-21, Calendar
+        Reform Committee), ``"fagan-bradley"`` (24°02'31.36" at B1950.0),
+        both carried with IAU 2006 precession; ``"krishnamurti"`` (zero in
+        291, 50.2388475"/yr), ``"raman"`` (zero in 397, 50 1/3"/yr),
+        ``"yukteshwar"`` (20°54'36" in 1894, 54"/yr), linear as defined;
+        ``"true-chitra"`` (Spica's apparent longitude minus 180°).
+        """
+        shape, (a, b) = flatten(t.jd1, t.jd2)
+        if callable(ayanamsa):
+            mean = np.asarray(ayanamsa(t), dtype=np.float64)
+            tt = self._time_scales.convert(t, "tt")
+            dpsi, _ = nutation(tt.jd1, tt.jd2, model=self._time_scales.nutation)
+            true = mean + dpsi
+            if shape == ():
+                return AyanamsaValue(float(mean), float(true))
+            return AyanamsaValue(mean * np.ones(shape), np.asarray(true))
+        kind, name, x, y, star = "named", "", 0.0, 0.0, None
+        if isinstance(ayanamsa, str):
+            name = ayanamsa
+        elif isinstance(ayanamsa, PrecessingAyanamsa):
+            kind, name, x, y = "precessing", ayanamsa.name, ayanamsa.epoch_jd, ayanamsa.value
+        elif isinstance(ayanamsa, LinearAyanamsa):
+            kind, name, x, y = "linear", ayanamsa.name, ayanamsa.zero_year, ayanamsa.rate
+        elif isinstance(ayanamsa, StarAyanamsa):
+            kind, name, y = "star", ayanamsa.name, ayanamsa.longitude
+            star = ayanamsa.star._tuple()
+        else:
+            raise TypeError(f"not an ayanamsa: {ayanamsa!r}")
+        mean, true = self._core.ayanamsa(kind, name, x, y, star, a, b, t.scale.value)
+        return AyanamsaValue(shaped(mean, shape), shaped(true, shape))
+
+    @overload
+    def sidereal_position(
+        self,
+        body: BodyName,
+        t: Time[float],
+        *,
+        ayanamsa: AyanamsaSpec,
+        corrections: CorrectionsName | Corrections = ...,
+    ) -> Position[float]: ...
+    @overload
+    def sidereal_position(
+        self,
+        body: BodyName,
+        t: Time[FloatArray],
+        *,
+        ayanamsa: AyanamsaSpec,
+        corrections: CorrectionsName | Corrections = ...,
+    ) -> Position[FloatArray]: ...
+    def sidereal_position(
+        self,
+        body: BodyName,
+        t: Time[Any],
+        *,
+        ayanamsa: AyanamsaSpec,
+        corrections: CorrectionsName | Corrections = "apparent",
+    ) -> Position[Any]:
+        """The position of ``body`` in the sidereal zodiac of ``ayanamsa``:
+        the true-ecliptic position with the true-equinox ayanamsa
+        subtracted from the longitude and from its speed."""
+        p = self.position(body, t, frame="true-ecliptic-of-date", corrections=corrections)
+        h = 1.0 / 1440.0
+        ay = self.ayanamsa(ayanamsa, t).true_equinox
+        before = self.ayanamsa(ayanamsa, Time(t.jd1, t.jd2 - h, scale=t.scale)).true_equinox
+        after = self.ayanamsa(ayanamsa, Time(t.jd1, t.jd2 + h, scale=t.scale)).true_equinox
+        lon = np.mod(np.asarray(p.longitude) - ay, 2 * np.pi)
+        speed = np.asarray(p.longitude_speed) - (np.asarray(after) - np.asarray(before)) / (2 * h)
+        shape = np.shape(p.longitude)
+        return Position(
+            float(lon) if shape == () else lon,
+            p.latitude,
+            p.distance,
+            float(speed) if shape == () else speed,
+            p.latitude_speed,
+            p.distance_speed,
+        )

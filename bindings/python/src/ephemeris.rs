@@ -2,9 +2,11 @@
 
 use std::collections::BTreeMap;
 
+use ephetron::ayanamsa::{Ayanamsa, AyanamsaDefinition};
 use ephetron::ephemeris::{
     Body, Corrections, Ephemeris, EphemerisError, Frame, PlanetCenter, Position,
 };
+use ephetron::lunar::LunarPoint;
 use ephetron::stars::Star;
 use ephetron::time::{JulianDate, Scale, Time};
 use pyo3::exceptions::PyValueError;
@@ -193,6 +195,96 @@ impl PyEphemeris {
             to_py_err,
         )?;
         Ok((a, b, c, d, e, f))
+    }
+
+    fn lunar_point<'py>(
+        &self,
+        py: Python<'py>,
+        point_name: &str,
+        jd1: In<'py>,
+        jd2: In<'py>,
+        scale_name: &str,
+        frame_name: &str,
+    ) -> PyResult<PositionArrays<'py>> {
+        let point = LunarPoint::from_name(point_name).map_err(|e| value_err(&e))?;
+        let (sc, fr) = (scale(scale_name)?, frame(frame_name)?);
+        if !matches!(fr, Frame::MeanEclipticOfDate | Frame::TrueEclipticOfDate) {
+            return Err(PyValueError::new_err(format!(
+                "lunar points are given in an ecliptic of date, not {frame_name:?}"
+            )));
+        }
+        let eph = &self.inner;
+        let [a, b, c, d, e, f] = run(
+            py,
+            [&jd1, &jd2],
+            |[x, y]| {
+                let t = Time::new(sc, JulianDate::new(x, y)?);
+                Ok(row(&eph.lunar_point(point, t, fr)?))
+            },
+            to_py_err,
+        )?;
+        Ok((a, b, c, d, e, f))
+    }
+
+    /// Mean and true-equinox ayanamsa (radians). `kind` is "named" (with
+    /// `name`), "precessing" (`a` = epoch JD TT, `b` = value), "linear"
+    /// (`a` = zero year, `b` = rate per Julian year) or "star" (`star_data`,
+    /// `b` = sidereal longitude).
+    #[allow(clippy::too_many_arguments)]
+    #[pyo3(signature = (kind, name, a, b, star_data, jd1, jd2, scale_name))]
+    fn ayanamsa<'py>(
+        &self,
+        py: Python<'py>,
+        kind: &str,
+        name: &str,
+        a: f64,
+        b: f64,
+        star_data: Option<StarTuple>,
+        jd1: In<'py>,
+        jd2: In<'py>,
+        scale_name: &str,
+    ) -> PyResult<(Out<'py>, Out<'py>)> {
+        let definition = match (kind, star_data) {
+            ("named", _) => {
+                Ayanamsa::from_name(name)
+                    .map_err(|e| value_err(&e))?
+                    .definition
+            }
+            ("precessing", _) => AyanamsaDefinition::Precessing {
+                epoch_jd: a,
+                value: b,
+            },
+            ("linear", _) => AyanamsaDefinition::Linear {
+                zero_year: a,
+                rate: b,
+            },
+            ("star", Some(st)) => AyanamsaDefinition::Star {
+                star: Box::new(star(st)),
+                longitude: b,
+            },
+            _ => {
+                return Err(PyValueError::new_err(format!(
+                    "invalid ayanamsa definition {kind:?}"
+                )));
+            }
+        };
+        let ay = Ayanamsa {
+            name: name.to_owned(),
+            definition,
+        };
+        let sc = scale(scale_name)?;
+        let eph = &self.inner;
+        let [m, t_] = run(
+            py,
+            [&jd1, &jd2],
+            |[x, y]| {
+                let t = Time::new(sc, JulianDate::new(x, y)?);
+                let v = eph.ayanamsa(&ay, t)?;
+                Ok([v.mean, v.true_equinox])
+            },
+            to_py_err,
+        )?;
+        Ok((m, t_))
     }
 }
 
