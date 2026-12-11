@@ -131,6 +131,12 @@ pub fn doc_kernel() -> Option<std::path::PathBuf> {
 #[doc = include_str!("../../../docs/rust.md")]
 struct RustGuide;
 
+/// The README's Rust example, compiled as a doctest (`no_run`: it opens a
+/// kernel by relative path).
+#[cfg(doctest)]
+#[doc = include_str!("../../../README.md")]
+struct Readme;
+
 #[cfg(test)]
 mod tests {
     use super::VERSION;
