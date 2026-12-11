@@ -78,10 +78,11 @@ def _describe(module_name: str) -> list[str]:
                 lines += _members(obj)
         elif typing.get_origin(obj) is typing.Literal:
             lines.append(f"  names {name} = {' | '.join(map(repr, typing.get_args(obj)))}")
+        elif typing.get_origin(obj) is not None:
+            # Before `callable`: on Python 3.11 typing aliases are callable.
+            lines.append(f"  type {name}")
         elif callable(obj):
             lines.append(f"  def {name}{_signature(obj)}")
-        elif typing.get_origin(obj) is not None:
-            lines.append(f"  type {name}")
         else:
             lines.append(f"  value {name}: {type(obj).__name__}")
     return lines
