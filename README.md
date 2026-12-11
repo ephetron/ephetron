@@ -7,6 +7,10 @@ JPL ephemerides and validated against JPL Horizons.
 One Rust core, with packages for Python, JavaScript (WebAssembly) and Rust,
 giving the same results in every language.
 
+**Website:** [ephetron.org](https://ephetron.org): the documentation, a
+[playground](https://ephetron.org/playground/) that draws charts in your browser, and the
+[ayanamsa catalogue](https://ephetron.org/ayanamsa/).
+
 **Status:** stable. The 0.1 API is frozen: 0.1.x releases add to it and
 never break it.
 
@@ -39,7 +43,7 @@ Angles are radians; every function also takes NumPy arrays of times.
 ## Quick start (JavaScript)
 
 The npm package runs in Node 22+ and browsers. It does no network access:
-give it the kernel's bytes (see [the JavaScript guide](https://github.com/ephetron/ephetron/blob/main/docs/javascript.md)).
+give it the kernel's bytes (see [the JavaScript guide](https://ephetron.org/docs/javascript)).
 
 ```js
 import { readFile } from "node:fs/promises";
@@ -72,11 +76,13 @@ console.log(((moon.longitude * 180) / Math.PI).toFixed(4));
 
 ## Documentation
 
-See [docs](https://github.com/ephetron/ephetron/blob/main/docs/index.md); every example in it runs in the test suite.
+The documentation is at [ephetron.org/docs](https://ephetron.org/docs/); every example in it
+runs in the test suite. How results are checked is in
+[Models and accuracy](https://ephetron.org/docs/accuracy).
 Complete programs are in [bindings/python/examples](https://github.com/ephetron/ephetron/blob/main/bindings/python/examples).
 
 ## Licence
 
 Apache-2.0. See [LICENSE](https://github.com/ephetron/ephetron/blob/main/LICENSE) and [NOTICE](https://github.com/ephetron/ephetron/blob/main/NOTICE).
 
-Changes are listed in the [changelog](https://github.com/ephetron/ephetron/blob/main/CHANGELOG.md).
+Changes are listed in the [changelog](https://ephetron.org/docs/changelog).
