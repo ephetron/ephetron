@@ -10,6 +10,8 @@ runs as a test.
 ephetron = "0.1"
 ```
 
+During the preview, name the pre-release exactly: `ephetron = "0.1.0-alpha.1"`.
+
 The crate does not download kernels. Fetch `de440s.bsp` from
 <https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/> (or let
 the Python package's `ephetron.download()` do it, with hash checking) and

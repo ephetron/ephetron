@@ -7,7 +7,13 @@ JPL ephemerides and validated against JPL Horizons.
 One Rust core, with packages for Python (first), JavaScript and more, giving
 the same results in every language.
 
-**Status:** pre-alpha. The 0.1 API is settled, but nothing is released yet.
+**Status:** alpha. The 0.1 API is settled; `0.1.0-alpha.1` is a preview
+release while the last reference values are checked.
+
+```sh
+pip install --pre ephetron     # Python 3.11+, wheels for Linux, macOS, Windows
+cargo add ephetron@0.1.0-alpha.1
+```
 
 ## Quick start (Python)
 
@@ -46,9 +52,11 @@ Angles are radians; every function also takes NumPy arrays of times.
 
 ## Documentation
 
-See [docs](docs/index.md); every example in it runs in the test suite.
-Complete programs are in [bindings/python/examples](bindings/python/examples).
+See [docs](https://github.com/ephetron/ephetron/blob/main/docs/index.md); every example in it runs in the test suite.
+Complete programs are in [bindings/python/examples](https://github.com/ephetron/ephetron/blob/main/bindings/python/examples).
 
 ## Licence
 
-Apache-2.0. See [LICENSE](LICENSE).
+Apache-2.0. See [LICENSE](https://github.com/ephetron/ephetron/blob/main/LICENSE) and [NOTICE](https://github.com/ephetron/ephetron/blob/main/NOTICE).
+
+Changes are listed in the [changelog](https://github.com/ephetron/ephetron/blob/main/CHANGELOG.md).
