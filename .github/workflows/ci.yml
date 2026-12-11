@@ -73,6 +73,16 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
+      - name: Public API unchanged (additions only)
+        if: runner.os == 'Linux'
+        # The 0.1 API is frozen: compares with the latest version on
+        # crates.io and fails on anything that would break a caller (removed
+        # or renamed items, changed signatures). Additions pass. For a
+        # deliberate break, bump the minor version and change this to major.
+        uses: obi1kenobi/cargo-semver-checks-action@v2
+        with:
+          package: ephetron
+          release-type: minor
 
   python:
     name: Python ${{ matrix.python }} (${{ matrix.os }})
