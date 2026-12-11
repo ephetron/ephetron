@@ -19,7 +19,7 @@ ecliptic of date (true equinox by default, or
 |---------|---|
 | `"mean-node"` | Mean ascending node (Simon et al. 1994, as in the IERS Conventions). |
 | `"true-node"` | Ascending node of the osculating orbit of the geometric geocentric Moon. |
-| `"mean-apogee"` | Mean apogee (mean perigee + 180°). |
+| `"mean-apogee"` | Mean apogee: the point of the mean orbit opposite the mean perigee, reduced to the ecliptic (latitude up to ±5.15°). |
 | `"osculating-apogee"` | Apogee of the osculating orbit, with its latitude and distance a(1 + e). |
 
 ```pycon
@@ -46,7 +46,7 @@ mean and from the true equinox:
 ```pycon
 >>> ay = eph.ayanamsa("lahiri", t)
 >>> round(math.degrees(ay.mean), 6), round(math.degrees(ay.true_equinox), 6)
-(24.217342, 24.21789)
+(24.212864, 24.213412)
 ```
 
 Subtract `true_equinox` from true-ecliptic longitudes (the default frame)
@@ -56,7 +56,7 @@ The built-in ayanamsas:
 
 | Name | Definition |
 |------|------------|
-| `"lahiri"` | 23°15′00″ on 1956-03-21 0h, carried with IAU 2006 precession (Calendar Reform Committee, 1955). |
+| `"lahiri"` | 23°15′00.658″ from the true equinox on 1956-03-21 0h (Indian Astronomical Ephemeris; the Calendar Reform Committee, 1955, adopted 23°15′00″), carried with IAU 2006 precession. |
 | `"krishnamurti"` | Zero on 291-03-23 (Julian), carried with IAU 2006 precession (KP). |
 | `"new-kp"` | 22°22′30″ on 1900-04-15 + 50.2388475″ T + 0.000111″ T², T in Julian years (*KP & Astrology Year Book* 2003). |
 | `"raman"` | Zero in 397, 50⅓″ a year (B. V. Raman). |
@@ -67,7 +67,7 @@ The built-in ayanamsas:
 ```pycon
 >>> for name in ("lahiri", "krishnamurti", "raman", "fagan-bradley", "true-chitra"):
 ...     print(f"{name:14} {math.degrees(eph.ayanamsa(name, t).true_equinox):.6f}")
-lahiri         24.217890
+lahiri         24.213412
 krishnamurti   24.136589
 raman          22.768974
 fagan-bradley  25.096773
@@ -105,7 +105,10 @@ Four kinds of definition, all angles in radians:
 ```
 
 - `PrecessingAyanamsa`: a value at an epoch (TT Julian date), carried with
-  the IAU 2006 general precession.
+  the IAU 2006 general precession. The value is the mean ayanamsa unless
+  `equinox="true"`, which takes it from the true equinox (as Lahiri's is).
+  The mean value at the epoch is then the value less the nutation in
+  longitude there.
 - `LinearAyanamsa`: a rate times the Julian years since a zero year.
 - `QuadraticAyanamsa`: value + rate·T + acceleration·T², T in Julian years
   from an epoch.
@@ -128,7 +131,7 @@ ayanamsa from the true-ecliptic longitude and from its speed:
 ```pycon
 >>> moon = eph.sidereal_position("moon", t, ayanamsa="lahiri")
 >>> round(math.degrees(moon.longitude), 4), round(math.degrees(moon.longitude_speed), 4)
-(11.9066, 14.572)
+(11.9111, 14.572)
 ```
 
 Nakshatras, padas, divisional charts and similar belong in applications;

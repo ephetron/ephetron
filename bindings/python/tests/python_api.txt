@@ -101,6 +101,7 @@ module ephetron.ephemeris
     field epoch_jd: float
     field value: float
     field name: str = 'user'
+    field equinox: Literal['mean', 'true'] = 'mean'
   class QuadraticAyanamsa(object)
     field epoch_jd: float
     field value: float

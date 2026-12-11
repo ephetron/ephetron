@@ -234,7 +234,8 @@ impl PyEphemeris {
     }
 
     /// Mean and true-equinox ayanamsa (radians). `kind` is "named" (with
-    /// `name`), "precessing" (`a` = epoch JD TT, `b` = value), "linear"
+    /// `name`), "precessing" (`a` = epoch JD TT, `b` = mean value),
+    /// "precessing-true" (`a` = epoch JD TT, `b` = true value), "linear"
     /// (`a` = zero year, `b` = rate per Julian year), "quadratic" (`a` =
     /// epoch JD TT, `b` = value, `c` = rate, `d` = acceleration) or "star"
     /// (`star_data`, `b` = sidereal longitude).
@@ -261,6 +262,10 @@ impl PyEphemeris {
                     .definition
             }
             ("precessing", _) => AyanamsaDefinition::Precessing {
+                epoch_jd: a,
+                value: b,
+            },
+            ("precessing-true", _) => AyanamsaDefinition::PrecessingTrue {
                 epoch_jd: a,
                 value: b,
             },

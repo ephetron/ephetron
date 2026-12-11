@@ -198,13 +198,18 @@ class AyanamsaValue(Generic[F]):
 
 @dataclass(frozen=True)
 class PrecessingAyanamsa:
-    """A user-defined ayanamsa: ``value`` (radians, from the mean equinox)
-    at ``epoch_jd`` (TT), carried with the IAU 2006 general precession in
-    longitude."""
+    """A user-defined ayanamsa: ``value`` (radians) at ``epoch_jd`` (TT),
+    carried with the IAU 2006 general precession in longitude.
+
+    ``equinox`` says what ``value`` is measured from: ``"mean"`` (the mean
+    ayanamsa at the epoch) or ``"true"`` (the true ayanamsa, from the true
+    equinox; the mean value at the epoch is then ``value`` minus the
+    nutation in longitude there)."""
 
     epoch_jd: float
     value: float
     name: str = "user"
+    equinox: Literal["mean", "true"] = "mean"
 
 
 @dataclass(frozen=True)
@@ -420,8 +425,8 @@ class Ephemeris:
     def ayanamsa(self, ayanamsa: AyanamsaSpec, t: Time[Any]) -> AyanamsaValue[Any]:
         """The ayanamsa at ``t``, from the mean and the true equinox of date.
 
-        Built-in names: ``"lahiri"`` (23°15'00" on 1956-03-21, Calendar
-        Reform Committee), ``"fagan-bradley"`` (24°02'31.36" at B1950.0)
+        Built-in names: ``"lahiri"`` (23°15'00.658" from the true equinox
+        on 1956-03-21, Indian Astronomical Ephemeris), ``"fagan-bradley"`` (24°02'31.36" at B1950.0)
         and ``"krishnamurti"`` (zero on 291-03-23, KP), all carried with
         IAU 2006 precession; ``"new-kp"`` (22°22'30" on 1900-04-15 +
         50.2388475" T + 0.000111" T², T in years; KP & Astrology Year Book
@@ -442,7 +447,10 @@ class Ephemeris:
         if isinstance(ayanamsa, str):
             name = ayanamsa
         elif isinstance(ayanamsa, PrecessingAyanamsa):
-            kind, name, x, y = "precessing", ayanamsa.name, ayanamsa.epoch_jd, ayanamsa.value
+            if ayanamsa.equinox not in ("mean", "true"):
+                raise ValueError(f"equinox must be 'mean' or 'true', not {ayanamsa.equinox!r}")
+            kind = "precessing" if ayanamsa.equinox == "mean" else "precessing-true"
+            name, x, y = ayanamsa.name, ayanamsa.epoch_jd, ayanamsa.value
         elif isinstance(ayanamsa, LinearAyanamsa):
             kind, name, x, y = "linear", ayanamsa.name, ayanamsa.zero_year, ayanamsa.rate
         elif isinstance(ayanamsa, QuadraticAyanamsa):

@@ -121,7 +121,7 @@ let node = eph.lunar_point(LunarPoint::MeanNode, t, Frame::TrueEclipticOfDate)?;
 assert!(node.longitude_speed < 0.0); // the nodes regress
 
 let lahiri = eph.ayanamsa(&Ayanamsa::lahiri(), t)?;
-assert!((lahiri.true_equinox.to_degrees() - 24.21789).abs() < 1e-5);
+assert!((lahiri.true_equinox.to_degrees() - 24.213412).abs() < 1e-5);
 
 let mine = Ayanamsa {
     name: "mine".to_owned(),
