@@ -11,6 +11,7 @@ pub mod ayanamsa;
 pub mod batch;
 pub mod earth;
 pub mod ephemeris;
+pub mod houses;
 pub mod lunar;
 pub mod spk;
 pub mod stars;

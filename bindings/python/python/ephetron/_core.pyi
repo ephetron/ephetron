@@ -149,3 +149,18 @@ class Ephemeris:
         jd2: FloatArray,
         scale_name: str,
     ) -> tuple[FloatArray, FloatArray]: ...
+    def houses(
+        self,
+        system_name: str,
+        jd1: FloatArray,
+        jd2: FloatArray,
+        scale_name: str,
+        latitude: FloatArray,
+        longitude: FloatArray,
+    ) -> list[FloatArray]: ...
+
+class HouseError(ValueError): ...
+
+def houses_from_armc(
+    armc: FloatArray, latitude: FloatArray, obliquity: FloatArray, system_name: str
+) -> list[FloatArray]: ...

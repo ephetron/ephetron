@@ -322,6 +322,8 @@ pub enum EphemerisError {
     Kernel(SpkError),
     /// An argument is invalid.
     InvalidInput(String),
+    /// Houses are undefined or the house inputs are invalid.
+    Houses(crate::houses::HouseError),
 }
 
 impl fmt::Display for EphemerisError {
@@ -330,6 +332,7 @@ impl fmt::Display for EphemerisError {
             EphemerisError::Time(e) => e.fmt(f),
             EphemerisError::Kernel(e) => e.fmt(f),
             EphemerisError::InvalidInput(msg) => f.write_str(msg),
+            EphemerisError::Houses(e) => e.fmt(f),
         }
     }
 }

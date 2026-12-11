@@ -1,6 +1,6 @@
 """Ephetron: a high-precision ephemeris library."""
 
-from ephetron import earth, ephemeris, time
+from ephetron import earth, ephemeris, houses, time
 from ephetron._core import KernelError, SpkKernel, SpkSegment, __version__
 from ephetron.ephemeris import Corrections, Ephemeris, Position, Star
 from ephetron.kernels import download, open_kernel
@@ -33,6 +33,7 @@ __all__ = [
     "download",
     "earth",
     "ephemeris",
+    "houses",
     "open_kernel",
     "time",
 ]

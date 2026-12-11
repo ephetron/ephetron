@@ -20,11 +20,13 @@ from dataclasses import dataclass
 from typing import Any, Generic, Literal, TypeAlias, TypeVar, overload
 
 import numpy as np
+import numpy.typing as npt
 
 from ephetron import _core
 from ephetron._array import FloatArray, flatten, shaped
 from ephetron._core import SpkKernel
 from ephetron.earth import nutation
+from ephetron.houses import Houses, HouseSystemName, _result
 from ephetron.kernels import open_kernel
 from ephetron.time import ModelReport, Time, TimeScales
 
@@ -468,3 +470,41 @@ class Ephemeris:
             p.latitude_speed,
             p.distance_speed,
         )
+
+    @overload
+    def houses(
+        self,
+        t: Time[float],
+        *,
+        latitude: float,
+        longitude: float,
+        system: HouseSystemName,
+    ) -> Houses[float]: ...
+    @overload
+    def houses(
+        self,
+        t: Time[FloatArray],
+        *,
+        latitude: npt.ArrayLike,
+        longitude: npt.ArrayLike,
+        system: HouseSystemName,
+    ) -> Houses[FloatArray]: ...
+    def houses(
+        self,
+        t: Time[Any],
+        *,
+        latitude: npt.ArrayLike,
+        longitude: npt.ArrayLike,
+        system: HouseSystemName,
+    ) -> Houses[Any]:
+        """House cusps and angles at ``t`` for geographic ``latitude`` and east
+        ``longitude`` (radians; arguments broadcast). ARMC is the local
+        apparent sidereal time and the obliquity the true obliquity, so the
+        cusps are in the true ecliptic of date.
+
+        Raises :class:`~ephetron.houses.HouseError` where the system is
+        undefined (Placidus and Koch at polar latitudes).
+        """
+        shape, (a, b, lat, lon) = flatten(t.jd1, t.jd2, latitude, longitude)
+        out = self._core.houses(system, a, b, t.scale.value, lat, lon)
+        return _result(shape, out)
