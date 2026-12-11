@@ -13,7 +13,9 @@
 //!   with the IAU 2006 general precession in longitude `p_A` (N. Capitaine,
 //!   P. T. Wallace & J. Chapront, *Astron. Astrophys.* 412, 567 (2003);
 //!   IERS Conventions 2010, eq. 5.39): `ayanamsa(t) = value + p_A(t) −
-//!   p_A(epoch)`.
+//!   p_A(epoch)`. The value is either the mean ayanamsa at the epoch or
+//!   the true one, from the true equinox (then the mean value at the epoch
+//!   is `value − Δψ(epoch)`).
 //! - **Linear**: a constant rate from a zero year, as the definition
 //!   itself states (ayanamsa = rate × (year − zero year), with the year as a
 //!   Julian epoch, 2000.0 + (JD(TT) − 2451545.0)/365.25).
@@ -26,6 +28,7 @@
 //!
 //! These give the mean ayanamsa (from the mean equinox) for the first three
 //! kinds and the true one for the star kind; the other is obtained with Δψ.
+//! Δψ comes from the nutation model of the [`Ephemeris`]'s time scales.
 
 use crate::earth::consts::DAS2R;
 use crate::ephemeris::{Ephemeris, EphemerisError, Frame};
@@ -43,6 +46,15 @@ pub enum AyanamsaDefinition {
         /// Reference epoch, Julian date (TT).
         epoch_jd: f64,
         /// Mean ayanamsa at the epoch, radians.
+        value: f64,
+    },
+    /// True ayanamsa `value` (radians, from the true equinox) at
+    /// `epoch_jd` (TT): the mean value at the epoch is `value − Δψ(epoch)`,
+    /// carried with the IAU 2006 general precession in longitude.
+    PrecessingTrue {
+        /// Reference epoch, Julian date (TT).
+        epoch_jd: f64,
+        /// True ayanamsa at the epoch, radians.
         value: f64,
     },
     /// `rate` (radians per Julian year) times the Julian years since
@@ -104,15 +116,20 @@ impl Ayanamsa {
         "true-chitra",
     ];
 
-    /// Lahiri (Chitrapaksha): 23°15′00″ on 1956 March 21, 0h (taken as TT),
-    /// precessing. The value is that adopted by the Calendar Reform
-    /// Committee (*Report of the Calendar Reform Committee*, Government of
-    /// India, 1955), used by the Indian Astronomical Ephemeris.
+    /// Lahiri (Chitrapaksha): 23°15′00″ from the true equinox on 1956
+    /// March 21, 0h (taken as TT), precessing. The value is that adopted by
+    /// the Calendar Reform Committee (*Report of the Calendar Reform
+    /// Committee*, Government of India, 1955, recommendation 7), used by the
+    /// Indian Astronomical Ephemeris. The report does not say mean or true;
+    /// it is taken as true because the committee defines the months by the
+    /// Sun's tropical (apparent) longitude and the Indian Astronomical
+    /// Ephemeris tabulates the true ayanamsa. The mean value at the epoch
+    /// is then 23°15′00″ − Δψ = 23°14′43.22″ (IAU 2000A).
     #[must_use]
     pub fn lahiri() -> Self {
         Ayanamsa {
             name: "lahiri".to_owned(),
-            definition: AyanamsaDefinition::Precessing {
+            definition: AyanamsaDefinition::PrecessingTrue {
                 epoch_jd: 2435553.5,
                 value: dms(23.0, 15.0, 0.0),
             },
@@ -273,6 +290,12 @@ impl Ephemeris {
         let mean = match &ayanamsa.definition {
             AyanamsaDefinition::Precessing { epoch_jd, value } => {
                 value + general_precession(tc) - general_precession(centuries(*epoch_jd))
+            }
+            AyanamsaDefinition::PrecessingTrue { epoch_jd, value } => {
+                let epoch = JulianDate::new(*epoch_jd, 0.0)?;
+                let dpsi_epoch = self.time_scales().nutation().nutation(epoch).dpsi;
+                value - dpsi_epoch + general_precession(tc)
+                    - general_precession(centuries(*epoch_jd))
             }
             AyanamsaDefinition::Linear { zero_year, rate } => {
                 let year = 2000.0 + tc * 100.0;

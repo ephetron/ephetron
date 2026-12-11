@@ -198,13 +198,18 @@ class AyanamsaValue(Generic[F]):
 
 @dataclass(frozen=True)
 class PrecessingAyanamsa:
-    """A user-defined ayanamsa: ``value`` (radians, from the mean equinox)
-    at ``epoch_jd`` (TT), carried with the IAU 2006 general precession in
-    longitude."""
+    """A user-defined ayanamsa: ``value`` (radians) at ``epoch_jd`` (TT),
+    carried with the IAU 2006 general precession in longitude.
+
+    ``equinox`` says what ``value`` is measured from: ``"mean"`` (the mean
+    ayanamsa at the epoch) or ``"true"`` (the true ayanamsa, from the true
+    equinox; the mean value at the epoch is then ``value`` minus the
+    nutation in longitude there)."""
 
     epoch_jd: float
     value: float
     name: str = "user"
+    equinox: Literal["mean", "true"] = "mean"
 
 
 @dataclass(frozen=True)
@@ -442,7 +447,10 @@ class Ephemeris:
         if isinstance(ayanamsa, str):
             name = ayanamsa
         elif isinstance(ayanamsa, PrecessingAyanamsa):
-            kind, name, x, y = "precessing", ayanamsa.name, ayanamsa.epoch_jd, ayanamsa.value
+            if ayanamsa.equinox not in ("mean", "true"):
+                raise ValueError(f"equinox must be 'mean' or 'true', not {ayanamsa.equinox!r}")
+            kind = "precessing" if ayanamsa.equinox == "mean" else "precessing-true"
+            name, x, y = ayanamsa.name, ayanamsa.epoch_jd, ayanamsa.value
         elif isinstance(ayanamsa, LinearAyanamsa):
             kind, name, x, y = "linear", ayanamsa.name, ayanamsa.zero_year, ayanamsa.rate
         elif isinstance(ayanamsa, QuadraticAyanamsa):

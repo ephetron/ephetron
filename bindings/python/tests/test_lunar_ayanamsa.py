@@ -54,9 +54,23 @@ def bisect(f: Callable[[float], float], a: float, b: float) -> float:
 # --- Mean elements -----------------------------------------------------------
 
 
+MEAN_INCLINATION = np.radians(5.1453)
+
+
+def reduced_apogee(node: float, perigee: float) -> tuple[float, float]:
+    """The mean apogee (perigee + 180°, measured to the node along the
+    ecliptic and then along the mean orbit) reduced to the ecliptic, by
+    spherical trigonometry on the unit vector."""
+    u = perigee + np.pi - node
+    x, y, z = np.cos(u), np.sin(u) * np.cos(MEAN_INCLINATION), np.sin(u) * np.sin(MEAN_INCLINATION)
+    lon = node + np.arctan2(y, x)
+    return float(lon), float(np.arcsin(z))
+
+
 def test_mean_node_and_perigee_match_iers_arguments(eph: Ephemeris) -> None:
     """Mean node Ω and mean perigee F + Ω - l, as ERFA's IERS 2003
-    fundamental arguments (Simon et al. 1994)."""
+    fundamental arguments (Simon et al. 1994); the mean apogee is the point
+    of the mean orbit opposite the perigee, reduced to the ecliptic."""
     for jd in (2415020.5, 2451545.0, 2460310.5, 2488069.5):
         t = Time(jd, scale="tt")
         tc = tdb_centuries(eph, t)
@@ -65,7 +79,24 @@ def test_mean_node_and_perigee_match_iers_arguments(eph: Ephemeris) -> None:
         assert node.latitude == 0.0 and np.isnan(node.distance)
         apogee = eph.lunar_point("mean-apogee", t, frame="mean-ecliptic-of-date")
         perigee = erfa.faf03(tc) + erfa.faom03(tc) - erfa.fal03(tc)
-        assert abs(wrap(apogee.longitude - perigee - np.pi)) <= 1e-12
+        lon, lat = reduced_apogee(erfa.faom03(tc), perigee)
+        assert abs(wrap(apogee.longitude - lon)) <= 1e-12
+        assert abs(apogee.latitude - lat) <= 1e-12
+        assert np.isnan(apogee.distance)
+
+
+def test_mean_apogee_lies_in_the_mean_orbit(eph: Ephemeris) -> None:
+    """Over three years (one cycle of 2F - 2l) the latitude reaches ±i and
+    the longitude departs from perigee + 180° by up to tan²(i/2) = 416.4″."""
+    jd = np.linspace(2451545.0, 2451545.0 + 1100.0, 2201)
+    t = Time(jd, scale="tt")
+    tc = (jd - 2451545.0) / 36525.0
+    apogee = eph.lunar_point("mean-apogee", t, frame="mean-ecliptic-of-date")
+    broken = erfa.faf03(tc) + erfa.faom03(tc) - erfa.fal03(tc) + np.pi
+    d = np.abs((apogee.longitude - broken + np.pi) % (2 * np.pi) - np.pi) / AS
+    assert 416.0 < d.max() < 417.0
+    lat = np.abs(apogee.latitude)
+    assert abs(lat.max() - MEAN_INCLINATION) < 1e-5
 
 
 def test_mean_elements_against_meeus(eph: Ephemeris) -> None:
@@ -84,7 +115,8 @@ def test_mean_elements_against_meeus(eph: Ephemeris) -> None:
         node = eph.lunar_point("mean-node", t, frame="mean-ecliptic-of-date").longitude
         apogee = eph.lunar_point("mean-apogee", t, frame="mean-ecliptic-of-date").longitude
         assert abs(wrap(node - om)) <= (0.03 + 0.1 * abs(tc)) * AS + 0.01 * AS
-        assert abs(wrap(apogee - peri - np.pi)) <= (0.01 + 0.34 * abs(tc)) * AS + 0.01 * AS
+        lon, _ = reduced_apogee(om, peri)
+        assert abs(wrap(apogee - lon)) <= (0.01 + 0.34 * abs(tc)) * AS + 0.02 * AS
 
 
 def test_true_frame_adds_nutation_in_longitude(eph: Ephemeris) -> None:
@@ -205,7 +237,6 @@ def test_general_precession_matches_erfa(eph: Ephemeris) -> None:
 @pytest.mark.parametrize(
     ("name", "epoch_jd", "dms"),
     [
-        ("lahiri", 2435553.5, (23, 15, 0.0)),
         ("fagan-bradley", 2433282.42345905, (24, 2, 31.36)),
         ("krishnamurti", 1827426.5, (0, 0, 0.0)),
         ("new-kp", 2415124.5, (22, 22, 30.0)),
@@ -217,6 +248,24 @@ def test_precessing_ayanamsas_at_their_epoch(
     value = np.radians(dms[0] + dms[1] / 60 + dms[2] / 3600)
     v = eph.ayanamsa(name, Time(epoch_jd, scale="tt"))
     assert abs(v.mean - value) <= 1e-12
+
+
+def test_lahiri_is_true_at_its_epoch(eph: Ephemeris) -> None:
+    """23°15'00" from the true equinox on 1956-03-21 0h TT; the mean value
+    is that less the nutation in longitude (IAU 2000A with the IAU 2006
+    adjustments, as ERFA's nut06a)."""
+    jd = 2435553.5
+    v = eph.ayanamsa("lahiri", Time(jd, scale="tt"))
+    value = np.radians(23.25)
+    dpsi, _ = erfa.nut06a(jd, 0.0)
+    assert abs(v.true_equinox - value) <= 1e-12
+    assert abs(v.mean - (value - dpsi)) <= 1e-12
+    same = PrecessingAyanamsa(epoch_jd=jd, value=value, equinox="true")
+    for when in (2415020.5, 2451545.0, 2488069.5):
+        t = Time(when, scale="tt")
+        assert eph.ayanamsa(same, t) == eph.ayanamsa("lahiri", t)
+    with pytest.raises(ValueError, match="equinox"):
+        eph.ayanamsa(PrecessingAyanamsa(jd, value, equinox="apparent"), t)  # type: ignore[arg-type]
 
 
 def test_linear_ayanamsas(eph: Ephemeris) -> None:

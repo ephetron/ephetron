@@ -96,7 +96,7 @@ Placidus chart above):
 >>> ay = eph.ayanamsa("lahiri", t).true_equinox
 >>> sidereal = np.mod(h.cusps - ay, 2 * math.pi)
 >>> round(math.degrees(sidereal[0]), 4)
-155.7378
+155.7425
 ```
 
 ## From sidereal time

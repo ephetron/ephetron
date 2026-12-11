@@ -35,6 +35,11 @@ pub const GM_EARTH_MOON_KM3_S2: f64 = 403503.235625;
 /// NAIF ID of the Moon.
 const MOON: i32 = 301;
 
+/// Mean inclination of the Moon's orbit to the ecliptic, radians: 5.1453°,
+/// the mean of the osculating inclination of the DE440 Moon to the mean
+/// ecliptic of date over 1850–2150 (the conventional value is 5.145°).
+pub const MEAN_INCLINATION: f64 = 5.1453 * std::f64::consts::PI / 180.0;
+
 /// A point of the Moon's orbit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
@@ -43,7 +48,8 @@ pub enum LunarPoint {
     MeanNode,
     /// Osculating ("true") ascending node.
     TrueNode,
-    /// Mean apogee (mean perigee + 180°).
+    /// Mean apogee: the point of the mean orbit 180° from the mean
+    /// perigee, reduced to the ecliptic.
     MeanApogee,
     /// Osculating apogee.
     OsculatingApogee,
@@ -104,6 +110,22 @@ pub fn mean_perigee(t: f64) -> f64 {
     )
 }
 
+/// Ecliptic longitude and latitude of the mean apogee, radians, mean
+/// equinox of date; `t` in TDB Julian centuries. The lunar theory's mean
+/// longitude of perigee ϖ is measured along the ecliptic to the node and
+/// then along the orbit; the apogee, at angle `u = ϖ + π − Ω` from the node
+/// in the mean orbit (inclination [`MEAN_INCLINATION`]), is reduced to the
+/// ecliptic: `λ = Ω + atan2(cos i sin u, cos u)`, `β = asin(sin i sin u)`.
+#[must_use]
+pub fn mean_apogee(t: f64) -> (f64, f64) {
+    let node = fundamental::om(t);
+    let u = mean_perigee(t) + std::f64::consts::PI - node;
+    let (sin_u, cos_u) = u.sin_cos();
+    let (sin_i, cos_i) = MEAN_INCLINATION.sin_cos();
+    let lon = crate::earth::sidereal::normalize_0_2pi(node + (cos_i * sin_u).atan2(cos_u));
+    (lon, (sin_i * sin_u).asin())
+}
+
 fn centuries(at: Instant) -> f64 {
     ((at.tdb.jd1() - J2000) + at.tdb.jd2()) / 36525.0
 }
@@ -146,8 +168,8 @@ impl Ephemeris {
                 Ok((norm0(mean_node(centuries(at)) + dpsi(at)), 0.0, f64::NAN))
             }),
             LunarPoint::MeanApogee => self.sampled(t, |at| {
-                let lon = mean_perigee(centuries(at)) + std::f64::consts::PI;
-                Ok((norm0(lon + dpsi(at)), 0.0, f64::NAN))
+                let (lon, lat) = mean_apogee(centuries(at));
+                Ok((norm0(lon + dpsi(at)), lat, f64::NAN))
             }),
             LunarPoint::TrueNode | LunarPoint::OsculatingApogee => {
                 self.sampled(t, |at| self.osculating(point, at, frame, nutation))
@@ -208,5 +230,24 @@ mod tests {
         let peri = mean_perigee(0.0).to_degrees() * 3600.0;
         let expected = (335779.526232 + 450160.398036 - 485868.249036) % 1296000.0;
         assert!((peri - expected).abs() < 1e-6);
+    }
+
+    #[test]
+    fn mean_apogee_reduction() {
+        // The reduction to the ecliptic is the series −x·sin 2u +
+        // (x²/2)·sin 4u − …, x = tan²(i/2) (416.4″ at most), and the
+        // latitude reaches ±i.
+        for k in 0..64 {
+            let t = f64::from(k) * 0.0031;
+            let (lon, lat) = mean_apogee(t);
+            let node = fundamental::om(t);
+            let u = mean_perigee(t) + std::f64::consts::PI - node;
+            let broken = crate::earth::sidereal::normalize_0_2pi(node + u);
+            let d = crate::earth::sidereal::normalize_pm_pi(lon - broken);
+            let x = (MEAN_INCLINATION / 2.0).tan().powi(2);
+            let series = -x * (2.0 * u).sin() + x * x / 2.0 * (4.0 * u).sin();
+            assert!((d - series).abs() < 1e-8, "{d} {series}");
+            assert!((lat - (MEAN_INCLINATION.sin() * u.sin()).asin()).abs() < 1e-15);
+        }
     }
 }
