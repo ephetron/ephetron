@@ -13,6 +13,13 @@ name = "ephetron"
 version = "0.1.0-alpha.1"
 
 [[package]]
+name = "ephetron-kernel-tools"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "ephetron",
+]
+
+[[package]]
 name = "ephetron-python"
 version = "0.1.0-alpha.1"
 dependencies = [

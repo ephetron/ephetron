@@ -1,0 +1,25 @@
+[package]
+name = "ephetron-kernel-tools"
+description = "Command-line tools for JPL SPK kernels: list segments, write subsets with fewer bodies and a shorter span."
+readme = "README.md"
+keywords = ["ephemeris", "spk", "jpl", "kernel"]
+categories = ["science", "command-line-utilities"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+# Not on crates.io yet; run it from the repository with
+# `cargo run -p ephetron-kernel-tools --release -- …`.
+publish = false
+
+[[bin]]
+name = "ephetron-kernel"
+path = "src/main.rs"
+
+[dependencies]
+ephetron = { path = "../core" }
+
+[lints]
+workspace = true

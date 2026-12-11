@@ -108,3 +108,64 @@ def test_rejects_non_kernel(tmp_path: Path) -> None:
         ephetron.SpkKernel(bad)
     with pytest.raises(OSError):
         ephetron.SpkKernel(tmp_path / "missing.bsp")
+
+
+def test_subset_is_read_identically_by_jplephem(de440s: Path, tmp_path: Path) -> None:
+    """The subset is a valid SPK for an independent reader, and evaluates to
+    the same states as the full kernel within rounding. (jplephem takes the
+    Chebyshev argument from the time since the segment's start, which the
+    subset moves, so its results change in the last bits; Ephetron takes it
+    from each record's midpoint and gives identical results, see
+    test_subset_positions_equal_full.)"""
+    from ephetron.time import Time
+
+    start = Time.from_calendar(1950, 1, 1, scale="tdb")
+    end = Time.from_calendar(2050, 1, 1, scale="tdb")
+    path = ephetron.kernels.subset(
+        de440s, tmp_path / "web.bsp", bodies=["sun", "moon"], start=start, end=end
+    )
+    lo, hi = (2433282.5 - J2000) * DAY, (2469807.5 - J2000) * DAY
+    rng = np.random.default_rng(1950)
+    times = np.concatenate([rng.uniform(lo, hi, 200), [lo, hi]])
+    with SPK.open(str(de440s)) as full, SPK.open(str(path)) as sub:
+        pairs = [(s.center, s.target) for s in sub.segments]
+        assert sorted(pairs) == [(0, 3), (0, 10), (3, 301), (3, 399)]
+        for s in sub.segments:
+            assert (s.start_second, s.end_second) == (lo, hi)
+            ref = full[s.center, s.target]
+            for et in times:
+                jd = J2000 + et / DAY
+                # 0.1 m: about 1e-12 of the distances.
+                np.testing.assert_allclose(s.compute(jd), ref.compute(jd), rtol=0, atol=1e-4)
+
+
+def test_subset_positions_equal_full(de440s: Path, tmp_path: Path) -> None:
+    from ephetron.time import Time
+
+    path = ephetron.kernels.subset(
+        de440s,
+        tmp_path / "web.bsp",
+        start=Time.from_calendar(2000, 1, 1, scale="tt"),
+        end=Time.from_calendar(2001, 1, 1, scale="tt"),
+    )
+    assert path.stat().st_size < 200_000
+    full, sub = ephetron.Ephemeris(de440s), ephetron.Ephemeris(path)
+    t = Time(np.linspace(2451545.5, 2451909.5, 50), scale="tt")
+    for body in ("sun", "moon", "mercury", "pluto"):
+        a, b = full.position(body, t), sub.position(body, t)
+        np.testing.assert_array_equal(a.longitude, b.longitude)
+        np.testing.assert_array_equal(a.longitude_speed, b.longitude_speed)
+    with pytest.raises(ephetron.KernelError, match="outside the kernel's coverage"):
+        sub.position("sun", Time(2452000.5, scale="tt"))
+
+
+def test_subset_errors(de440s: Path, tmp_path: Path) -> None:
+    kernel = ephetron.SpkKernel(de440s)
+    with pytest.raises(ValueError, match="unknown body"):
+        ephetron.kernels.subset(kernel, tmp_path / "x.bsp", bodies=["vulcan"])  # type: ignore[list-item]
+    with pytest.raises(ephetron.KernelError, match="no segment for body 499"):
+        kernel.subset([499])
+    with pytest.raises(ephetron.KernelError, match="empty"):
+        kernel.subset(None, 10.0, 10.0)
+    with pytest.raises(ephetron.KernelError, match="no data for body"):
+        kernel.subset(None, 1e10, 2e10)
