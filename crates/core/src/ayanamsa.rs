@@ -116,22 +116,23 @@ impl Ayanamsa {
         "true-chitra",
     ];
 
-    /// Lahiri (Chitrapaksha): 23°15′00″ from the true equinox on 1956
-    /// March 21, 0h (taken as TT), precessing. The value is that adopted by
-    /// the Calendar Reform Committee (*Report of the Calendar Reform
-    /// Committee*, Government of India, 1955, recommendation 7), used by the
-    /// Indian Astronomical Ephemeris. The report does not say mean or true;
-    /// it is taken as true because the committee defines the months by the
-    /// Sun's tropical (apparent) longitude and the Indian Astronomical
-    /// Ephemeris tabulates the true ayanamsa. The mean value at the epoch
-    /// is then 23°15′00″ − Δψ = 23°14′43.22″ (IAU 2000A).
+    /// Lahiri (Chitrapaksha): 23°15′00.658″ from the true equinox on 1956
+    /// March 21, 0h (taken as TT), precessing. The Calendar Reform Committee
+    /// (*Report of the Calendar Reform Committee*, Government of India,
+    /// 1955, recommendation 7) adopted 23°15′00″; later editions of the
+    /// Indian Astronomical Ephemeris, which carries the definition forward,
+    /// give the more precise 23°15′00.658″, used here. The value is taken
+    /// as true because the committee defines the months by the Sun's
+    /// tropical (apparent) longitude and the Indian Astronomical Ephemeris
+    /// tabulates the true ayanamsa. The mean value at the epoch is then
+    /// 23°15′00.658″ − Δψ = 23°14′43.88″ (IAU 2000A).
     #[must_use]
     pub fn lahiri() -> Self {
         Ayanamsa {
             name: "lahiri".to_owned(),
             definition: AyanamsaDefinition::PrecessingTrue {
                 epoch_jd: 2435553.5,
-                value: dms(23.0, 15.0, 0.0),
+                value: dms(23.0, 15.0, 0.658),
             },
         }
     }

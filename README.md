@@ -21,7 +21,7 @@ the same results in every language.
 359.9997
 >>> moon = eph.sidereal_position("moon", t, ayanamsa="lahiri")
 >>> round(math.degrees(moon.longitude), 4)
-99.6213
+99.6211
 >>> houses = eph.houses(t, latitude=math.radians(28.61), longitude=math.radians(77.21), system="placidus")
 >>> round(math.degrees(houses.ascendant), 4)
 43.1836

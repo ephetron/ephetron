@@ -251,12 +251,12 @@ def test_precessing_ayanamsas_at_their_epoch(
 
 
 def test_lahiri_is_true_at_its_epoch(eph: Ephemeris) -> None:
-    """23°15'00" from the true equinox on 1956-03-21 0h TT; the mean value
+    """23°15'00.658" from the true equinox on 1956-03-21 0h TT; the mean value
     is that less the nutation in longitude (IAU 2000A with the IAU 2006
     adjustments, as ERFA's nut06a)."""
     jd = 2435553.5
     v = eph.ayanamsa("lahiri", Time(jd, scale="tt"))
-    value = np.radians(23.25)
+    value = np.radians(23.25 + 0.658 / 3600)
     dpsi, _ = erfa.nut06a(jd, 0.0)
     assert abs(v.true_equinox - value) <= 1e-12
     assert abs(v.mean - (value - dpsi)) <= 1e-12

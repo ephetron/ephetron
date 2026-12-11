@@ -425,8 +425,8 @@ class Ephemeris:
     def ayanamsa(self, ayanamsa: AyanamsaSpec, t: Time[Any]) -> AyanamsaValue[Any]:
         """The ayanamsa at ``t``, from the mean and the true equinox of date.
 
-        Built-in names: ``"lahiri"`` (23°15'00" on 1956-03-21, Calendar
-        Reform Committee), ``"fagan-bradley"`` (24°02'31.36" at B1950.0)
+        Built-in names: ``"lahiri"`` (23°15'00.658" from the true equinox
+        on 1956-03-21, Indian Astronomical Ephemeris), ``"fagan-bradley"`` (24°02'31.36" at B1950.0)
         and ``"krishnamurti"`` (zero on 291-03-23, KP), all carried with
         IAU 2006 precession; ``"new-kp"`` (22°22'30" on 1900-04-15 +
         50.2388475" T + 0.000111" T², T in years; KP & Astrology Year Book
