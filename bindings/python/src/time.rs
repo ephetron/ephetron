@@ -194,7 +194,7 @@ pub fn normalize_jd<'py>(
 /// The models and policies for converting between time scales.
 #[pyclass(name = "TimeScales", module = "ephetron._core", frozen)]
 pub struct PyTimeScales {
-    inner: TimeScales,
+    pub(crate) inner: TimeScales,
 }
 
 #[pymethods]

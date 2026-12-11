@@ -103,3 +103,35 @@ def tdb_minus_tt(
     v: FloatArray,
 ) -> FloatArray: ...
 def nutation(jd1: FloatArray, jd2: FloatArray, model: str) -> tuple[FloatArray, FloatArray]: ...
+
+StarTuple = tuple[str, float, float, float, float, float, float, float]
+
+def spica() -> StarTuple: ...
+
+class Ephemeris:
+    def __init__(
+        self, kernels: list[SpkKernel], time_scales: TimeScales, planet_center: str
+    ) -> None: ...
+    def describe(self) -> dict[str, str]: ...
+    def barycentric_state(self, target: int, et: float) -> list[float]: ...
+    def position(
+        self,
+        body_name: str,
+        jd1: FloatArray,
+        jd2: FloatArray,
+        scale_name: str,
+        light_time: bool,
+        deflection: bool,
+        aberration: bool,
+        frame_name: str,
+    ) -> tuple[FloatArray, FloatArray, FloatArray, FloatArray, FloatArray, FloatArray]: ...
+    def star_position(
+        self,
+        star_data: StarTuple,
+        jd1: FloatArray,
+        jd2: FloatArray,
+        scale_name: str,
+        deflection: bool,
+        aberration: bool,
+        frame_name: str,
+    ) -> tuple[FloatArray, FloatArray, FloatArray, FloatArray, FloatArray, FloatArray]: ...

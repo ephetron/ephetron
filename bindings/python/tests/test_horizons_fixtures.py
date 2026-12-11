@@ -29,10 +29,13 @@ LAST_ROUNDING_S = 0.5e-4
 TDB_ROUNDING_S = 0.5e-6
 # Horizons' LAST at an equatorial site is behind our IAU 2006/2000A GAST
 # by a constant 3.31 ms of time (about 50 mas) at every epoch from 1980 to
-# 2025 and at both longitudes, measured from these fixtures (2026-12). It
-# is consistent with a different equinox convention; its cause is not
-# established, so it is a measured constant. (Before 1962 the difference
-# grows, to 32 ms at 1800; not tested until understood.)
+# 2025 and at both longitudes, measured from these fixtures (2026-12).
+# Horizons measures sidereal time from its EOP-corrected IAU 1976/1980
+# equinox, which its documentation states is offset -53 mas from the IAU
+# 2006/2000A equinox; the apparent right ascensions in
+# fixtures/horizons/positions/ show the same offset (50-53 mas). Before
+# 1962 Horizons has no EOP corrections and its IAU 1976/1980 frame drifts
+# from IAU 2006/2000A (32 ms at 1800), so those rows are not tested.
 HORIZONS_LAST_OFFSET_S = 3.31e-3
 # Horizons drops periodic TDB - TT terms below 1e-6 s. The sum of the
 # absolute amplitudes of all such Fairhead & Bretagnon terms for |t| <= 0.26

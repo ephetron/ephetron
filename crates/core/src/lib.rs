@@ -6,9 +6,12 @@
 //! This crate is the shared core. Language bindings (Python, JavaScript,
 //! C) call it and add nothing to the numerics.
 
+pub mod astrometry;
 pub mod batch;
 pub mod earth;
+pub mod ephemeris;
 pub mod spk;
+pub mod stars;
 pub mod time;
 
 /// The library version, as published.

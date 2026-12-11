@@ -6,7 +6,7 @@
 pub mod cio;
 mod cio_tables;
 pub mod fundamental;
-mod matrix;
+pub mod matrix;
 pub mod nutation;
 mod nutation_tables;
 pub mod precession;

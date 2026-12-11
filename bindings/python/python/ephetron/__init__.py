@@ -1,7 +1,8 @@
 """Ephetron: a high-precision ephemeris library."""
 
-from ephetron import earth, time
+from ephetron import earth, ephemeris, time
 from ephetron._core import KernelError, SpkKernel, SpkSegment, __version__
+from ephetron.ephemeris import Corrections, Ephemeris, Position, Star
 from ephetron.kernels import download, open_kernel
 from ephetron.time import (
     DeltaTRangeError,
@@ -14,12 +15,16 @@ from ephetron.time import (
 )
 
 __all__ = [
+    "Corrections",
     "DeltaTRangeError",
     "EopRangeError",
+    "Ephemeris",
     "KernelError",
+    "Position",
     "Scale",
     "SpkKernel",
     "SpkSegment",
+    "Star",
     "Time",
     "TimeError",
     "TimeScales",
@@ -27,6 +32,7 @@ __all__ = [
     "__version__",
     "download",
     "earth",
+    "ephemeris",
     "open_kernel",
     "time",
 ]

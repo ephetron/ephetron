@@ -7,9 +7,11 @@
 
 mod batch;
 mod earth;
+mod ephemeris;
 mod time;
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use ephetron::spk::{Segment, Spk, SpkError};
 use pyo3::create_exception;
@@ -23,7 +25,7 @@ create_exception!(
     "A kernel is invalid, unsupported, or does not cover the request."
 );
 
-fn to_py_err(e: &SpkError) -> PyErr {
+pub(crate) fn to_py_err(e: &SpkError) -> PyErr {
     match e {
         SpkError::Io(_) => PyOSError::new_err(e.to_string()),
         _ => KernelError::new_err(e.to_string()),
@@ -78,8 +80,8 @@ impl PySegment {
 
 /// An SPK kernel loaded into memory.
 #[pyclass(name = "SpkKernel", module = "ephetron._core", frozen)]
-struct PySpk {
-    inner: Spk,
+pub(crate) struct PySpk {
+    pub(crate) inner: Arc<Spk>,
 }
 
 #[pymethods]
@@ -87,13 +89,17 @@ impl PySpk {
     #[new]
     fn new(path: PathBuf) -> PyResult<Self> {
         let inner = Spk::open(&path).map_err(|e| to_py_err(&e))?;
-        Ok(PySpk { inner })
+        Ok(PySpk {
+            inner: Arc::new(inner),
+        })
     }
 
     #[staticmethod]
     fn from_bytes(data: Vec<u8>) -> PyResult<Self> {
         let inner = Spk::from_bytes(data).map_err(|e| to_py_err(&e))?;
-        Ok(PySpk { inner })
+        Ok(PySpk {
+            inner: Arc::new(inner),
+        })
     }
 
     fn segments(&self) -> Vec<PySegment> {
@@ -127,5 +133,6 @@ fn core_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PySegment>()?;
     time::register(m)?;
     earth::register(m)?;
+    ephemeris::register(m)?;
     Ok(())
 }

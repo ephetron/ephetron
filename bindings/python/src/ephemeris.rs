@@ -1,0 +1,203 @@
+//! Bindings for `ephetron::ephemeris`.
+
+use std::collections::BTreeMap;
+
+use ephetron::ephemeris::{
+    Body, Corrections, Ephemeris, EphemerisError, Frame, PlanetCenter, Position,
+};
+use ephetron::stars::Star;
+use ephetron::time::{JulianDate, Scale, Time};
+use pyo3::exceptions::PyValueError;
+use pyo3::prelude::*;
+
+use crate::PySpk;
+use crate::batch::{In, Out, run};
+use crate::time::PyTimeScales;
+
+pub fn to_py_err(msg: String, e: &EphemerisError) -> PyErr {
+    match e {
+        EphemerisError::Time(te) => crate::time::to_py_err(msg, te),
+        EphemerisError::Kernel(_) => crate::KernelError::new_err(msg),
+        _ => PyValueError::new_err(msg),
+    }
+}
+
+fn value_err(e: &EphemerisError) -> PyErr {
+    PyValueError::new_err(e.to_string())
+}
+
+pub fn scale(name: &str) -> PyResult<Scale> {
+    Scale::from_name(name).map_err(|e| PyValueError::new_err(e.to_string()))
+}
+
+pub fn frame(name: &str) -> PyResult<Frame> {
+    Frame::from_name(name).map_err(|e| value_err(&e))
+}
+
+pub fn body(name: &str) -> PyResult<Body> {
+    Body::from_name(name).map_err(|e| value_err(&e))
+}
+
+/// Star catalogue data as passed from Python: name, ra, dec,
+/// `pm_ra_cos_dec`, `pm_dec`, parallax, radial velocity, epoch (JD).
+pub type StarTuple = (String, f64, f64, f64, f64, f64, f64, f64);
+
+pub fn star(s: StarTuple) -> Star {
+    let (name, ra, dec, pm_ra_cos_dec, pm_dec, parallax, radial_velocity, epoch_jd) = s;
+    Star {
+        name,
+        ra,
+        dec,
+        pm_ra_cos_dec,
+        pm_dec,
+        parallax,
+        radial_velocity,
+        epoch_jd,
+    }
+}
+
+/// The built-in Spica entry.
+#[pyfunction]
+fn spica() -> StarTuple {
+    let s = Star::spica();
+    (
+        s.name,
+        s.ra,
+        s.dec,
+        s.pm_ra_cos_dec,
+        s.pm_dec,
+        s.parallax,
+        s.radial_velocity,
+        s.epoch_jd,
+    )
+}
+
+fn row(p: &Position) -> [f64; 6] {
+    [
+        p.longitude,
+        p.latitude,
+        p.distance,
+        p.longitude_speed,
+        p.latitude_speed,
+        p.distance_speed,
+    ]
+}
+
+/// Six output arrays of a position.
+pub type PositionArrays<'py> = (Out<'py>, Out<'py>, Out<'py>, Out<'py>, Out<'py>, Out<'py>);
+
+/// Geocentric positions from JPL kernels.
+#[pyclass(name = "Ephemeris", module = "ephetron._core", frozen)]
+pub struct PyEphemeris {
+    pub(crate) inner: Ephemeris,
+}
+
+#[pymethods]
+impl PyEphemeris {
+    #[new]
+    fn new(
+        kernels: Vec<PyRef<'_, PySpk>>,
+        time_scales: PyRef<'_, PyTimeScales>,
+        planet_center: &str,
+    ) -> PyResult<Self> {
+        let center = match planet_center {
+            "barycenter" => PlanetCenter::SystemBarycenter,
+            "body" => PlanetCenter::BodyCenter,
+            _ => {
+                return Err(PyValueError::new_err(format!(
+                    "planet_center must be 'barycenter' or 'body', got {planet_center:?}"
+                )));
+            }
+        };
+        let kernels = kernels.iter().map(|k| k.inner.clone()).collect();
+        Ok(PyEphemeris {
+            inner: Ephemeris::new(kernels, time_scales.inner.clone()).with_planet_center(center),
+        })
+    }
+
+    fn describe(&self) -> BTreeMap<&'static str, String> {
+        let r = self.inner.describe();
+        BTreeMap::from([
+            ("planet_center", r.planet_center),
+            ("apparent_place", r.apparent_place),
+        ])
+    }
+
+    /// Barycentric position (km) and velocity (km/s) of a NAIF body at
+    /// `et`, TDB seconds past J2000.
+    fn barycentric_state(&self, py: Python<'_>, target: i32, et: f64) -> PyResult<[f64; 6]> {
+        py.detach(|| self.inner.barycentric_state(target, et))
+            .map_err(|e| crate::to_py_err(&e))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn position<'py>(
+        &self,
+        py: Python<'py>,
+        body_name: &str,
+        jd1: In<'py>,
+        jd2: In<'py>,
+        scale_name: &str,
+        light_time: bool,
+        deflection: bool,
+        aberration: bool,
+        frame_name: &str,
+    ) -> PyResult<PositionArrays<'py>> {
+        let b = body(body_name)?;
+        let corr = Corrections {
+            light_time,
+            deflection,
+            aberration,
+        };
+        let (sc, fr) = (scale(scale_name)?, frame(frame_name)?);
+        let eph = &self.inner;
+        let [a, b_, c, d, e, f] = run(
+            py,
+            [&jd1, &jd2],
+            |[x, y]| {
+                let t = Time::new(sc, JulianDate::new(x, y)?);
+                Ok(row(&eph.position(b, t, corr, fr)?))
+            },
+            to_py_err,
+        )?;
+        Ok((a, b_, c, d, e, f))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn star_position<'py>(
+        &self,
+        py: Python<'py>,
+        star_data: StarTuple,
+        jd1: In<'py>,
+        jd2: In<'py>,
+        scale_name: &str,
+        deflection: bool,
+        aberration: bool,
+        frame_name: &str,
+    ) -> PyResult<PositionArrays<'py>> {
+        let s = star(star_data);
+        let corr = Corrections {
+            light_time: true,
+            deflection,
+            aberration,
+        };
+        let (sc, fr) = (scale(scale_name)?, frame(frame_name)?);
+        let eph = &self.inner;
+        let [a, b, c, d, e, f] = run(
+            py,
+            [&jd1, &jd2],
+            |[x, y]| {
+                let t = Time::new(sc, JulianDate::new(x, y)?);
+                Ok(row(&eph.star_position(&s, t, corr, fr)?))
+            },
+            to_py_err,
+        )?;
+        Ok((a, b, c, d, e, f))
+    }
+}
+
+pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_class::<PyEphemeris>()?;
+    m.add_function(wrap_pyfunction!(spica, m)?)?;
+    Ok(())
+}
