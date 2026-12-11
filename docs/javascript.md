@@ -108,6 +108,22 @@ console.log(degrees(mars.longitude).toFixed(4), degrees(mars.longitudeSpeed).toF
 330.0507 0.7524
 ```
 
+`center` chooses where the body is seen from: `"geocentric"` (default),
+`"topocentric"` (with `latitude`, `longitude` and `height`),
+`"heliocentric"` or `"barycentric"`, as in
+[Positions](positions.md#centres):
+
+```js
+const earth = eph.position("earth", t, { center: "heliocentric", frame: "mean-ecliptic-j2000" });
+const here = { latitude: radians(51.4779), longitude: radians(-0.0015), height: 46 };
+const moonHere = eph.position("moon", t, { center: "topocentric", ...here });
+console.log(degrees(earth.longitude).toFixed(4), degrees(moonHere.longitude).toFixed(4));
+```
+
+```text
+179.6627 123.4297
+```
+
 ## Many times at once
 
 Every calculation takes `Float64Array`s of times (and of places, where it

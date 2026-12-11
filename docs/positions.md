@@ -1,8 +1,9 @@
 # Positions
 
-`Ephemeris.position(body, t)` gives the geocentric position of a body as a
+`Ephemeris.position(body, t)` gives the position of a body as a
 `Position`: longitude, latitude and distance, and their rates of change
-per day.
+per day. It is geocentric unless `center` says otherwise (see
+[Centres](#centres)).
 
 ```pycon
 >>> import math
@@ -30,6 +31,8 @@ frame for astrology. The `frame` argument chooses another:
 | `"true-equator-of-date"` | Right ascension and declination, true equator and equinox of date. |
 | `"mean-equator-of-date"` | Mean equator and equinox of date. |
 | `"icrf"` | Right ascension and declination in the ICRF (the GCRS axes; J2000-based catalogues). |
+| `"mean-equator-j2000"` | Mean equator and equinox of J2000.0 (the dynamical "J2000" or EME2000 frame): the ICRF turned by the frame bias, about 23 mas. |
+| `"mean-ecliptic-j2000"` | Ecliptic longitude and latitude from the mean equinox of J2000.0 (IAU 2006 ecliptic), the frame of most heliocentric tables. |
 
 In the equatorial frames `longitude` is the right ascension and `latitude`
 the declination:
@@ -39,6 +42,53 @@ the declination:
 >>> round(math.degrees(eq.longitude) / 15, 6), round(math.degrees(eq.latitude), 6)
 (10.315226, 11.714115)
 ```
+
+```pycon
+>>> j2000 = eph.position("mars", t, frame="mean-equator-j2000")
+>>> round(math.degrees(j2000.longitude) / 15, 6), round(math.degrees(j2000.latitude), 6)
+(10.292559, 11.841343)
+```
+
+## Centres
+
+`center` chooses where the body is seen from:
+
+| `center` | Seen from |
+|----------|-----------|
+| `"geocentric"` (default) | The centre of the Earth. |
+| `"topocentric"` | A place on the Earth: geodetic `latitude`, east `longitude` (radians) and `height` (metres, WGS 84). |
+| `"heliocentric"` | The centre of the Sun. |
+| `"barycentric"` | The solar-system barycentre. |
+
+The corrections are those of an observer at the centre: light-time to it,
+and aberration with its barycentric velocity (for a place on the Earth,
+the Earth's velocity plus the diurnal rotation; the barycentre does not
+move, so it has no aberration). Gravitational deflection by the Sun is
+applied only from the Earth. Every frame applies to every centre; the
+frames of date use the precession and nutation at `t`. `"earth"` is a body
+for the heliocentric and barycentric centres:
+
+```pycon
+>>> earth = eph.position("earth", t, center="heliocentric", frame="mean-ecliptic-j2000")
+>>> round(math.degrees(earth.longitude), 6), round(earth.distance, 6)
+(270.013367, 1.016231)
+```
+
+The topocentric Moon differs from the geocentric one by up to about 1°,
+the lunar parallax. Here, seen from Greenwich:
+
+```pycon
+>>> greenwich = dict(latitude=math.radians(51.4779), longitude=math.radians(-0.0015), height=46)
+>>> topo = eph.position("moon", t, center="topocentric", **greenwich)
+>>> geo = eph.position("moon", t)
+>>> round(math.degrees(topo.longitude - geo.longitude) * 60, 1)
+-43.3
+```
+
+The place on the Earth comes from the Earth's rotation (apparent sidereal
+time from UT1); polar motion is left out, which moves the place by up to
+about 15 m and the topocentric Moon by up to about 6 mas. `latitude`,
+`longitude` and `height` broadcast with the times.
 
 ## Corrections
 

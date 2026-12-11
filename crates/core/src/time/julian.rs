@@ -80,6 +80,12 @@ impl JulianDate {
         })
     }
 
+    /// J2000.0 (2451545.0), split as [`JulianDate::new`] splits it.
+    pub(crate) const J2000: JulianDate = JulianDate {
+        jd1: 2_451_544.5,
+        jd2: 0.5,
+    };
+
     /// Builds a Julian date from a single value.
     ///
     /// # Errors
@@ -208,6 +214,7 @@ mod tests {
         assert_eq!((j.jd1(), j.jd2()), (2_460_000.5, 0.125));
         assert_eq!(j.mjd(), 60_000.125);
         assert_eq!(jd(J2000, 0.0).centuries_since_j2000(), 0.0);
+        assert_eq!(JulianDate::J2000, jd(J2000, 0.0));
     }
 
     #[test]

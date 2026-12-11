@@ -58,6 +58,7 @@ export {
   type AyanamsaSpec,
   type AyanamsaValue,
   type BodyName,
+  type CenterName,
   type CorrectionsName,
   type EphemerisOptions,
   type EphemerisReport,

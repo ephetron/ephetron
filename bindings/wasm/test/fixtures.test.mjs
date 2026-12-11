@@ -137,6 +137,45 @@ for (const [label, kernel] of KERNELS) {
       }
     });
 
+    // test_centers_horizons.py: angle (mas) and distance (km) tolerances.
+    test("heliocentric, barycentric and topocentric (centers.json)", () => {
+      const e = eph();
+      const data = load("positions/centers.json");
+      const ltS = new Corrections({ lightTime: true, deflection: false, aberration: true });
+      const corrections = { NONE: "geometric", "LT+S": ltS };
+      const check = (p, row, [tolAngle, tolKm], what) => {
+        const theirs = row.position_au;
+        const angle = norm(cross(unitVector(p.longitude, p.latitude), theirs.map((x) => x / norm(theirs)))) * MAS;
+        assert.ok(angle <= tolAngle, `${what} ${row.jd_tdb}: ${angle}`);
+        const dist = Math.abs(p.distance - norm(theirs)) * AU_KM;
+        assert.ok(dist <= tolKm, `${what} ${row.jd_tdb}: ${dist}`);
+      };
+      for (const center of ["heliocentric", "barycentric"]) {
+        for (const [corr, c] of Object.entries(corrections)) {
+          for (const [body, rows] of Object.entries(data[center][corr])) {
+            for (const row of rows) {
+              const p = e.position(body, new Time(row.jd_tdb, { scale: "tdb" }), { frame: "icrf", corrections: c, center });
+              check(p, row, body === "moon" ? [0.02, 0.02] : [0.01, 1e-3], `${center} ${corr} ${body}`);
+            }
+          }
+        }
+      }
+      for (const [name, site] of Object.entries(data.topocentric)) {
+        const place = {
+          latitude: radians(site.latitude_deg),
+          longitude: radians(site.east_longitude_deg),
+          height: site.height_km * 1000,
+        };
+        for (const [body, rows] of Object.entries(site.bodies)) {
+          for (const row of rows) {
+            const t = new Time(row.jd_tdb, { scale: "tdb" });
+            const p = e.position(body, t, { frame: "icrf", corrections: ltS, center: "topocentric", ...place });
+            check(p, row, body === "moon" ? [6.0, 0.015] : [0.02, 0.015], `${name} ${body}`);
+          }
+        }
+      }
+    });
+
     test("astrometric ICRF", () => {
       const e = eph();
       for (const [body, data] of Object.entries(load("positions/observer.json").bodies)) {

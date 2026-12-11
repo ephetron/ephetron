@@ -77,7 +77,7 @@ impl Observer {
         ]
     }
 
-    fn check(&self) -> Result<(), EphemerisError> {
+    pub(crate) fn check(&self) -> Result<(), EphemerisError> {
         if !(self.latitude.is_finite() && self.longitude.is_finite() && self.height.is_finite())
             || self.latitude.abs() > PI / 2.0
         {
@@ -227,7 +227,17 @@ pub fn mean_radius_km(body: Body) -> f64 {
         Body::Uranus => 25362.0,
         Body::Neptune => 24622.0,
         Body::Pluto => 1188.3,
+        Body::Earth => 6371.0084,
     }
+}
+
+fn not_earth(body: Body) -> Result<(), EphemerisError> {
+    if body == Body::Earth {
+        return Err(EphemerisError::InvalidInput(
+            "the Earth has no position seen from the Earth".to_owned(),
+        ));
+    }
+    Ok(())
 }
 
 /// One topocentric evaluation: altitude, azimuth, hour angle, distance.
@@ -279,7 +289,7 @@ fn illinois(
 impl Ephemeris {
     /// The observer's GCRS position (au) and velocity (au/day) relative to
     /// the geocentre, and the true-of-date matrix and GAST, at a TT date.
-    fn observer_state(
+    pub(crate) fn observer_state(
         &self,
         observer: &Observer,
         tt: JulianDate,
@@ -341,7 +351,7 @@ impl Ephemeris {
     /// # Errors
     ///
     /// As [`Ephemeris::position`]; [`EphemerisError::InvalidInput`] for an
-    /// invalid observer.
+    /// invalid observer or the Earth.
     pub fn horizontal(
         &self,
         body: Body,
@@ -350,6 +360,7 @@ impl Ephemeris {
         corrections: Corrections,
     ) -> Result<Horizontal, EphemerisError> {
         observer.check()?;
+        not_earth(body)?;
         let tt = self.time_scales().convert(t, Scale::Tt)?.jd;
         let p = self.topocentric(
             body.naif_id(self.planet_center()),
@@ -370,7 +381,7 @@ impl Ephemeris {
     /// # Errors
     ///
     /// As [`Ephemeris::position`]; [`EphemerisError::InvalidInput`] for an
-    /// invalid observer or options.
+    /// invalid observer or options, or the Earth.
     pub fn rise_transit_set(
         &self,
         body: Body,
@@ -379,6 +390,7 @@ impl Ephemeris {
         options: &RiseSetOptions,
     ) -> Result<RiseTransitSet, EphemerisError> {
         observer.check()?;
+        not_earth(body)?;
         let ts = self.time_scales();
         let t0 = ts.convert(start, Scale::Tt)?.jd;
         let target = body.naif_id(self.planet_center());

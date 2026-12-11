@@ -3,7 +3,7 @@
 
 use ephetron::ayanamsa::{Ayanamsa, AyanamsaDefinition};
 use ephetron::ephemeris::{
-    Body, Corrections, Ephemeris, EphemerisError, Frame, PlanetCenter, Position,
+    Body, Center, Corrections, Ephemeris, EphemerisError, Frame, PlanetCenter, Position,
 };
 use ephetron::lunar::LunarPoint;
 use ephetron::riseset::{Limb, Observer, Refraction, RiseSetOptions};
@@ -116,6 +116,74 @@ impl CoreEphemeris {
         run([jd1, jd2], |[x, y]| {
             Ok::<_, EphemerisError>(row(&eph.position(b, time(sc, x, y)?, corr, fr)?))
         })
+    }
+
+    /// Positions seen from `center_name` ("geocentric", "topocentric",
+    /// "heliocentric" or "barycentric"): 6 outputs. `latitude`,
+    /// `longitude` and `height` are used only for "topocentric".
+    ///
+    /// # Errors
+    /// `RangeError` for an unknown centre; kernel and time errors.
+    #[wasm_bindgen(js_name = positionFrom)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn position_from(
+        &self,
+        body_name: &str,
+        jd1: &[f64],
+        jd2: &[f64],
+        scale_name: &str,
+        center_name: &str,
+        latitude: &[f64],
+        longitude: &[f64],
+        height: &[f64],
+        light_time: bool,
+        deflection: bool,
+        aberration: bool,
+        frame_name: &str,
+    ) -> Result<Vec<f64>, JsValue> {
+        let b = body(body_name)?;
+        let corr = Corrections {
+            light_time,
+            deflection,
+            aberration,
+        };
+        let (sc, fr) = (scale(scale_name)?, frame(frame_name)?);
+        let topocentric = match center_name {
+            "topocentric" => true,
+            "geocentric" | "heliocentric" | "barycentric" => false,
+            _ => {
+                return Err(err(
+                    "RangeError",
+                    format!(
+                        "center must be 'geocentric', 'topocentric', 'heliocentric' or \
+                         'barycentric', got {center_name:?}"
+                    ),
+                ));
+            }
+        };
+        let eph = &self.inner;
+        run(
+            [jd1, jd2, latitude, longitude, height],
+            |[x, y, lat, lon, h]| {
+                let center = match center_name {
+                    _ if topocentric => Center::Topocentric(Observer {
+                        latitude: lat,
+                        longitude: lon,
+                        height: h,
+                    }),
+                    "heliocentric" => Center::Heliocentric,
+                    "barycentric" => Center::Barycentric,
+                    _ => Center::Geocentric,
+                };
+                Ok::<_, EphemerisError>(row(&eph.position_from(
+                    b,
+                    time(sc, x, y)?,
+                    &center,
+                    corr,
+                    fr,
+                )?))
+            },
+        )
     }
 
     /// Star places: 6 outputs. `star_data` as returned by `spica()`.

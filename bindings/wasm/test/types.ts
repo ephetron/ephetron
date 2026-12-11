@@ -39,6 +39,8 @@ export async function check(bytes: Uint8Array): Promise<void> {
   const ts = new Time(Float64Array.of(2451545, 2451546), { scale: "tt" });
   expectType<Time<Float64Array>>(ts);
   expectType<Float64Array>(eph.position("moon", ts).longitude);
+  expectType<number>(eph.position("earth", t, { center: "heliocentric", frame: "mean-ecliptic-j2000" }).longitude);
+  expectType<number>(eph.position("moon", t, { center: "topocentric", latitude: 0.9, longitude: 0.1 }).longitude);
   expectType<Float64Array>(eph.equationOfTime(ts));
   expectType<number>(eph.equationOfTime(t));
   expectType<AyanamsaValue<Float64Array>>(eph.ayanamsa("lahiri", ts));

@@ -89,6 +89,10 @@ function compute(eph, c) {
   switch (c.kind) {
     case "position":
       return eph.position(c.body, t(), { frame: c.frame, corrections: c.corrections });
+    case "positionFrom": {
+      const place = c.center === "topocentric" ? { latitude: c.latitude, longitude: c.longitude, height: c.height } : {};
+      return eph.position(c.body, t(), { frame: c.frame, center: c.center, ...place });
+    }
     case "star":
       return eph.starPosition(Star.spica(), t(), { frame: c.frame });
     case "lunarPoint":

@@ -136,6 +136,21 @@ class Ephemeris:
         aberration: bool,
         frame_name: str,
     ) -> tuple[FloatArray, FloatArray, FloatArray, FloatArray, FloatArray, FloatArray]: ...
+    def position_from(
+        self,
+        body_name: str,
+        jd1: FloatArray,
+        jd2: FloatArray,
+        scale_name: str,
+        center_name: str,
+        latitude: FloatArray,
+        longitude: FloatArray,
+        height: FloatArray,
+        light_time: bool,
+        deflection: bool,
+        aberration: bool,
+        frame_name: str,
+    ) -> tuple[FloatArray, FloatArray, FloatArray, FloatArray, FloatArray, FloatArray]: ...
     def star_position(
         self,
         star_data: StarTuple,

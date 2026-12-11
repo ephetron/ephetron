@@ -4,9 +4,10 @@ use std::collections::BTreeMap;
 
 use ephetron::ayanamsa::{Ayanamsa, AyanamsaDefinition};
 use ephetron::ephemeris::{
-    Body, Corrections, Ephemeris, EphemerisError, Frame, PlanetCenter, Position,
+    Body, Center, Corrections, Ephemeris, EphemerisError, Frame, PlanetCenter, Position,
 };
 use ephetron::lunar::LunarPoint;
+use ephetron::riseset::Observer;
 use ephetron::stars::Star;
 use ephetron::time::{JulianDate, Scale, Time};
 use pyo3::exceptions::PyValueError;
@@ -166,6 +167,62 @@ impl PyEphemeris {
             |[x, y]| {
                 let t = Time::new(sc, JulianDate::new(x, y)?);
                 Ok(row(&eph.position(b, t, corr, fr)?))
+            },
+            to_py_err,
+        )?;
+        Ok((a, b_, c, d, e, f))
+    }
+
+    /// Positions seen from `center_name` ("geocentric", "topocentric",
+    /// "heliocentric" or "barycentric"); `latitude`, `longitude` and
+    /// `height` are used only for "topocentric".
+    #[allow(clippy::too_many_arguments)]
+    fn position_from<'py>(
+        &self,
+        py: Python<'py>,
+        body_name: &str,
+        jd1: In<'py>,
+        jd2: In<'py>,
+        scale_name: &str,
+        center_name: &str,
+        latitude: In<'py>,
+        longitude: In<'py>,
+        height: In<'py>,
+        light_time: bool,
+        deflection: bool,
+        aberration: bool,
+        frame_name: &str,
+    ) -> PyResult<PositionArrays<'py>> {
+        let b = body(body_name)?;
+        let corr = Corrections {
+            light_time,
+            deflection,
+            aberration,
+        };
+        let (sc, fr) = (scale(scale_name)?, frame(frame_name)?);
+        let center = |lat, lon, h| match center_name {
+            "geocentric" => Ok(Center::Geocentric),
+            "topocentric" => Ok(Center::Topocentric(Observer {
+                latitude: lat,
+                longitude: lon,
+                height: h,
+            })),
+            "heliocentric" => Ok(Center::Heliocentric),
+            "barycentric" => Ok(Center::Barycentric),
+            _ => Err(PyValueError::new_err(format!(
+                "center must be 'geocentric', 'topocentric', 'heliocentric' or \
+                 'barycentric', got {center_name:?}"
+            ))),
+        };
+        center(0.0, 0.0, 0.0)?;
+        let eph = &self.inner;
+        let [a, b_, c, d, e, f] = run(
+            py,
+            [&jd1, &jd2, &latitude, &longitude, &height],
+            |[x, y, lat, lon, h]| {
+                let t = Time::new(sc, JulianDate::new(x, y)?);
+                let ctr = center(lat, lon, h).expect("checked above");
+                Ok(row(&eph.position_from(b, t, &ctr, corr, fr)?))
             },
             to_py_err,
         )?;

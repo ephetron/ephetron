@@ -1,8 +1,8 @@
-// Geocentric positions of the Sun, Moon and planets, and apparent places
-// of stars.
+// Positions of the Sun, Moon and planets, and apparent places of stars.
 //
 // An Ephemeris reads JPL SPK kernels (passed as bytes) and computes
-// geocentric positions with explicit corrections and frames. Angles are
+// geocentric, topocentric, heliocentric and barycentric positions with
+// explicit corrections and frames. Angles are
 // radians; distances are au; speeds are per day.
 //
 // The apparent place is computed in documented steps: iterated light-time,
@@ -22,8 +22,17 @@ import { fromNormalized, Time, timeArrays, TimeScales, type ModelReport } from "
 
 /** A body. */
 export type BodyName = "sun" | "moon" | "mercury" | "venus" | "mars" | "jupiter" | "saturn" | "uranus" | "neptune" | "pluto";
-/** A frame: ICRF, or an equator or ecliptic of date with the mean or true equinox. */
-export type FrameName = "icrf" | "mean-equator-of-date" | "true-equator-of-date" | "mean-ecliptic-of-date" | "true-ecliptic-of-date";
+/** A frame: ICRF, an equator or ecliptic of date with the mean or true equinox, or the mean equator or ecliptic of J2000.0. */
+export type FrameName =
+  | "icrf"
+  | "mean-equator-of-date"
+  | "true-equator-of-date"
+  | "mean-ecliptic-of-date"
+  | "true-ecliptic-of-date"
+  | "mean-equator-j2000"
+  | "mean-ecliptic-j2000";
+/** Where a position is seen from. */
+export type CenterName = "geocentric" | "topocentric" | "heliocentric" | "barycentric";
 /** `"apparent"` (all corrections), `"astrometric"` (light-time only) or `"geometric"` (none). */
 export type CorrectionsName = "apparent" | "astrometric" | "geometric";
 /** Which point represents Mars to Pluto. */
@@ -267,11 +276,19 @@ export interface EphemerisOptions {
 }
 
 /** Options selecting a frame and corrections. */
-export interface PositionOptions {
+export interface PositionOptions<J = Numbers> {
   /** The frame; `"true-ecliptic-of-date"` by default. */
   frame?: FrameName;
   /** The corrections; `"apparent"` by default. */
   corrections?: CorrectionsName | Corrections;
+  /** Where the body is seen from; `"geocentric"` by default. */
+  center?: CenterName;
+  /** Geodetic latitude, radians: for, and only for, `center: "topocentric"`. */
+  latitude?: Place<J>;
+  /** East longitude, radians: for, and only for, `center: "topocentric"`. */
+  longitude?: Place<J>;
+  /** Height above the WGS 84 ellipsoid, metres; 0 by default (topocentric only). */
+  height?: Place<J>;
 }
 
 /** An observer's place for a {@link Time} `J`: numbers for a single time. */
@@ -359,18 +376,39 @@ export class Ephemeris {
   }
 
   /**
-   * The geocentric position of `body` at `t` (any time scale).
+   * The position of `body` at `t` (any time scale).
    *
-   * The default is the apparent position in the ecliptic and true equinox
-   * of date.
+   * The default is the apparent geocentric position in the ecliptic and
+   * true equinox of date. `center` chooses where the body is seen from:
+   * `"geocentric"` (default), `"topocentric"` (an observer at geodetic
+   * `latitude`, east `longitude`, radians, and `height`, metres, WGS 84;
+   * arrays broadcast), `"heliocentric"` or `"barycentric"`. The corrections
+   * are those of an observer at the centre; deflection by the Sun is
+   * applied only from the Earth. `"earth"` is a body only for the
+   * heliocentric and barycentric centres.
    *
    * @throws {KernelError} if the kernels do not cover the body at that time.
    */
-  position<J extends Numbers>(body: BodyName, t: Time<J>, { frame = "true-ecliptic-of-date", corrections = "apparent" }: PositionOptions = {}): Position<J> {
+  position<J extends Numbers>(
+    body: BodyName | "earth",
+    t: Time<J>,
+    { frame = "true-ecliptic-of-date", corrections = "apparent", center = "geocentric", latitude, longitude, height = 0 }: PositionOptions<J> = {},
+  ): Position<J> {
     const c = Corrections.named(corrections);
-    const { scalar, n, arrays } = timeArrays(t);
-    const [a, b] = arrays as [Float64Array, Float64Array];
-    const out = call(() => this.#core.position(body, a, b, t.scale, c.lightTime, c.deflection, c.aberration, frame));
+    if (center === "topocentric") {
+      if (latitude === undefined || longitude === undefined) throw new TypeError('center "topocentric" needs latitude and longitude');
+    } else if (latitude !== undefined || longitude !== undefined) {
+      throw new TypeError('latitude and longitude are only for center "topocentric"');
+    }
+    if (center === "geocentric") {
+      const { scalar, n, arrays } = timeArrays(t);
+      const [a, b] = arrays as [Float64Array, Float64Array];
+      const out = call(() => this.#core.position(body, a, b, t.scale, c.lightTime, c.deflection, c.aberration, frame));
+      return position(out, n, scalar) as Position<J>;
+    }
+    const { scalar, n, arrays } = timeArrays(t, latitude ?? 0, longitude ?? 0, height);
+    const [a, b, lat, lon, h] = arrays as [Float64Array, Float64Array, Float64Array, Float64Array, Float64Array];
+    const out = call(() => this.#core.positionFrom(body, a, b, t.scale, center, lat, lon, h, c.lightTime, c.deflection, c.aberration, frame));
     return position(out, n, scalar) as Position<J>;
   }
 
