@@ -3,7 +3,8 @@ name: CI
 # Tests run on Linux, macOS and Windows for every push and PR. Wheels and the
 # sdist are built when started by hand from the Actions tab or when a release
 # tag (v*) is pushed; a tag also publishes to PyPI and crates.io and creates a
-# GitHub release (see the publish jobs at the end).
+# GitHub release, then rebuilds ephetron.org from the tag (see the jobs at
+# the end).
 on:
   push:
     branches: [main]
@@ -362,3 +363,21 @@ jobs:
           pre=""
           case "$version" in *-*) pre="--prerelease" ;; esac
           gh release create "$GITHUB_REF_NAME" dist/* --title "Ephetron $version" --notes-file notes.md $pre
+
+  # Rebuilds ephetron.org from the tag just released, so the online docs match
+  # the published packages. Starts the Deploy workflow of ephetron/ephetron-web;
+  # SITE_DISPATCH_TOKEN is a fine-grained token for that repository only, with
+  # Contents: read and write. Pre-releases leave the site alone.
+  deploy-site:
+    name: Rebuild ephetron.org
+    needs: github-release
+    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start the site's Deploy workflow
+        env:
+          GH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
+        run: |
+          gh api repos/ephetron/ephetron-web/dispatches --input - <<JSON
+          {"event_type": "library-release", "client_payload": {"ref": "$GITHUB_REF_NAME"}}
+          JSON
