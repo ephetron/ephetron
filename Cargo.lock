@@ -22,18 +22,18 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "ephetron"
-version = "0.1.0-alpha.1"
+version = "0.1.1"
 
 [[package]]
 name = "ephetron-kernel-tools"
-version = "0.1.0-alpha.1"
+version = "0.1.1"
 dependencies = [
  "ephetron",
 ]
 
 [[package]]
 name = "ephetron-python"
-version = "0.1.0-alpha.1"
+version = "0.1.1"
 dependencies = [
  "ephetron",
  "numpy",
@@ -42,7 +42,7 @@ dependencies = [
 
 [[package]]
 name = "ephetron-wasm"
-version = "0.1.0-alpha.1"
+version = "0.1.1"
 dependencies = [
  "ephetron",
  "wasm-bindgen",

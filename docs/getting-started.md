@@ -3,12 +3,11 @@
 ## Install
 
 ```sh
-pip install --pre ephetron
+pip install ephetron
 ```
 
 The package needs Python 3.11 or later. Its only dependencies are NumPy and
-`truststore`. `--pre` is needed while the only release is the
-`0.1.0-alpha.1` preview. To build from a checkout instead (this needs a
+`truststore`. To build from a checkout instead (this needs a
 Rust toolchain and [uv](https://docs.astral.sh/uv/)):
 
 ```sh
