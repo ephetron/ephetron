@@ -68,4 +68,14 @@ offset.
 
 Results are identical on one platform for the same inputs, kernel and
 library version. Between platforms they can differ in the last bits of a
-double, far below the accuracies above.
+double, far below the accuracies above. The JavaScript package (WebAssembly)
+is checked in CI against the native core on a grid of about 40,000 values:
+most are bit-identical, and the tolerances are
+
+| Quantity | Tolerance | Largest measured |
+| --- | --- | --- |
+| Angles | 1e-13 rad (0.02 µas) | 5e-15 rad |
+| Distances | 1e-13 au (1.5 cm) | 7e-15 au |
+| Speeds (differences over ±1 minute) | 1e-10 per day | 1e-11 per day |
+| Rise, transit and set times | 1e-9 day (86 µs) | 5e-15 day |
+| Time scales, ΔT, sidereal time | 1e-12 | 0 |

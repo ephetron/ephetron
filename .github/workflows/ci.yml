@@ -62,11 +62,12 @@ jobs:
           fi
       - name: Licence files
         if: runner.os == 'Linux'
-        # The crate and the wheel each carry copies of the top-level licence
-        # files (packages cannot include files from outside their folder);
-        # the wheel also lists the Rust crates linked into it.
+        # The crate, the wheel and the npm package each carry copies of the
+        # top-level licence files (packages cannot include files from
+        # outside their folder); the wheel and the npm package also list the
+        # Rust crates linked into them.
         run: |
-          for d in crates/core bindings/python; do
+          for d in crates/core bindings/python bindings/wasm; do
             for f in LICENSE LICENSE-ERFA NOTICE; do cmp "$f" "$d/$f"; done
           done
           python3 tools/third_party_licenses.py --check
@@ -126,6 +127,79 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
+
+  wasm:
+    name: WebAssembly (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["22", "24"]
+    defaults:
+      run:
+        working-directory: bindings/wasm
+    env:
+      # The fixture and native-comparison tests need DE440s; with
+      # EPHETRON_REQUIRE_KERNELS=1 a missing kernel fails them instead of
+      # skipping them. Same cache as the other jobs.
+      EPHETRON_DATA_DIR: ~/ephetron-kernels
+      EPHETRON_REQUIRE_KERNELS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        with:
+          path: ~/ephetron-kernels
+          key: kernels-de440s-c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2
+          enableCrossOsArchive: true
+      - name: Download DE440s
+        shell: bash
+        run: |
+          f="$HOME/ephetron-kernels/de440s.bsp"
+          if [ ! -f "$f" ]; then
+            mkdir -p "$HOME/ephetron-kernels"
+            curl -fsSL --retry 3 -o "$f" https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de440s.bsp
+          fi
+          echo "c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2  $f" | sha256sum -c -
+      - name: wasm-bindgen version from Cargo.lock
+        id: bindgen
+        run: echo "version=$(awk '/^name = "wasm-bindgen"$/{getline; gsub(/version = |"/,""); print}' ../../Cargo.lock)" >> "$GITHUB_OUTPUT"
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@${{ steps.bindgen.outputs.version }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: bindings/wasm/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - name: Recommended web kernel (made with the command-line tool)
+        run: |
+          cargo run --locked --release -p ephetron-kernel-tools -- \
+            subset "$HOME/ephetron-kernels/de440s.bsp" "$RUNNER_TEMP/de440s-web.bsp" --start 1899 --end 2101
+          echo "EPHETRON_SUBSET_KERNEL=$RUNNER_TEMP/de440s-web.bsp" >> "$GITHUB_ENV"
+      # Fixtures with DE440s and the subset, the native comparison, the API.
+      - run: npm test
+      - run: npm run typecheck
+      - name: Package contents
+        run: |
+          npm pack --dry-run --json > pack.json
+          node -e '
+            const [p] = require("./pack.json");
+            const files = new Set(p.files.map((f) => f.path));
+            const need = ["package.json", "README.md", "LICENSE", "LICENSE-ERFA", "NOTICE", "LICENSE-THIRD-PARTY",
+              "dist/index.js", "dist/index.d.ts", "dist/node.js", "dist/core/ephetron_wasm.js", "dist/core/ephetron_wasm_bg.wasm"];
+            const missing = need.filter((f) => !files.has(f));
+            if (missing.length) { console.error("missing from the package:", missing); process.exit(1); }
+            if ([...files].some((f) => f.startsWith("test/") || f.startsWith("ts/") || f.startsWith("src/"))) {
+              console.error("sources or tests in the package"); process.exit(1);
+            }
+            console.log(`${p.name}@${p.version}: ${p.files.length} files, ${(p.size / 1e6).toFixed(2)} MB packed, ${(p.unpackedSize / 1e6).toFixed(2)} MB unpacked`);
+          '
 
   wheels:
     name: Wheels (${{ matrix.os }})
