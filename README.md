@@ -7,13 +7,13 @@ JPL ephemerides and validated against JPL Horizons.
 One Rust core, with packages for Python, JavaScript (WebAssembly) and Rust,
 giving the same results in every language.
 
-**Status:** alpha. The 0.1 API is settled; `0.1.0-alpha.1` is a preview
-release while the last reference values are checked.
+**Status:** stable. The 0.1 API is frozen: 0.1.x releases add to it and
+never break it.
 
 ```sh
-pip install --pre ephetron     # Python 3.11+, wheels for Linux, macOS, Windows
-cargo add ephetron@0.1.0-alpha.1
-npm install ephetron           # from 0.1.1: Node 22+ and browsers
+pip install ephetron     # Python 3.11+, wheels for Linux, macOS, Windows
+cargo add ephetron
+npm install ephetron     # Node 22+ and browsers
 ```
 
 ## Quick start (Python)

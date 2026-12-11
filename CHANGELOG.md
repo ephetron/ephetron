@@ -1,10 +1,10 @@
 # Changelog
 
 All notable changes. The Rust crate, the Python package and the npm package
-share one version number. A change to numeric output beyond the documented tolerance is listed
-with its size.
+share one version number. A change to numeric output beyond the documented
+tolerance is listed with its size.
 
-## 0.1.1 (unreleased)
+## 0.1.1 (2026-12-11)
 
 First stable release, on crates.io, PyPI and npm with one version. (0.1.0
 is skipped: that version number cannot be used on PyPI.)

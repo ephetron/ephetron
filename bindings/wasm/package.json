@@ -1,6 +1,6 @@
 {
   "name": "ephetron",
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.1",
   "description": "High-precision ephemeris library: planetary positions, time scales, ayanamsas, houses and rise/set, built on NASA JPL ephemerides. WebAssembly, for browsers and Node.",
   "keywords": ["ephemeris", "astronomy", "astrology", "jpl", "spk", "wasm"],
   "license": "Apache-2.0",
