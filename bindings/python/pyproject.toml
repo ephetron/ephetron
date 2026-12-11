@@ -22,9 +22,10 @@ classifiers = [
 ]
 
 [project.urls]
+Homepage = "https://ephetron.org"
 Repository = "https://github.com/ephetron/ephetron"
-Documentation = "https://github.com/ephetron/ephetron/blob/main/docs/index.md"
-Changelog = "https://github.com/ephetron/ephetron/blob/main/CHANGELOG.md"
+Documentation = "https://ephetron.org/docs/"
+Changelog = "https://ephetron.org/docs/changelog"
 
 [dependency-groups]
 dev = [

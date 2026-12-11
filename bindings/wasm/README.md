@@ -54,7 +54,7 @@ Every function also takes `Float64Array`s of times and returns
 In a browser, call `init()` once before anything else; it fetches the
 WebAssembly module next to the package's JavaScript (bundlers such as Vite
 handle this). For the web, a subset of DE440s covering 1900–2100 is 22.1 MB;
-see [Smaller kernels](https://github.com/ephetron/ephetron/blob/main/docs/kernels.md#smaller-kernels).
+see [Smaller kernels](https://ephetron.org/docs/kernels#smaller-kernels).
 
 ```js browser
 import { Ephemeris, init } from "ephetron";
@@ -66,8 +66,8 @@ const eph = new Ephemeris(kernel);
 
 ## Documentation
 
-See [the JavaScript guide](https://github.com/ephetron/ephetron/blob/main/docs/javascript.md)
-and [docs](https://github.com/ephetron/ephetron/blob/main/docs/index.md).
+See [the JavaScript guide](https://ephetron.org/docs/javascript)
+and [the documentation](https://ephetron.org/docs/) at ephetron.org.
 
 ## Licence
 
