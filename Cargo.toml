@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/kernel-tools", "bindings/python"]
+members = ["crates/core", "crates/kernel-tools", "bindings/python", "bindings/wasm"]
 
 [workspace.package]
 version = "0.1.0-alpha.1"
@@ -28,3 +28,9 @@ float_cmp = "allow"
 [profile.release]
 lto = "thin"
 codegen-units = 1
+
+# The npm package's WebAssembly build (bindings/wasm/scripts/build.mjs).
+[profile.wasm]
+inherits = "release"
+lto = true
+panic = "abort"

@@ -1,0 +1,46 @@
+{
+  "name": "ephetron",
+  "version": "0.1.0-alpha.1",
+  "description": "High-precision ephemeris library: planetary positions, time scales, ayanamsas, houses and rise/set, built on NASA JPL ephemerides. WebAssembly, for browsers and Node.",
+  "keywords": ["ephemeris", "astronomy", "astrology", "jpl", "spk", "wasm"],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ephetron/ephetron.git",
+    "directory": "bindings/wasm"
+  },
+  "homepage": "https://github.com/ephetron/ephetron/blob/main/docs/javascript.md",
+  "bugs": "https://github.com/ephetron/ephetron/issues",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "node": "./dist/node.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist/",
+    "LICENSE",
+    "LICENSE-ERFA",
+    "LICENSE-THIRD-PARTY",
+    "NOTICE",
+    "README.md"
+  ],
+  "sideEffects": [
+    "./dist/node.js"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test \"test/*.test.mjs\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}
