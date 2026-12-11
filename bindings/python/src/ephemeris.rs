@@ -127,9 +127,16 @@ impl PyEphemeris {
 
     /// Barycentric position (km) and velocity (km/s) of a NAIF body at
     /// `et`, TDB seconds past J2000.
-    fn barycentric_state(&self, py: Python<'_>, target: i32, et: f64) -> PyResult<[f64; 6]> {
-        py.detach(|| self.inner.barycentric_state(target, et))
-            .map_err(|e| crate::to_py_err(&e))
+    fn barycentric_state(
+        &self,
+        py: Python<'_>,
+        target: i32,
+        et: f64,
+    ) -> PyResult<([f64; 3], [f64; 3])> {
+        let s = py
+            .detach(|| self.inner.barycentric_state(target, et))
+            .map_err(|e| crate::to_py_err(&e))?;
+        Ok(([s[0], s[1], s[2]], [s[3], s[4], s[5]]))
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -228,10 +235,11 @@ impl PyEphemeris {
 
     /// Mean and true-equinox ayanamsa (radians). `kind` is "named" (with
     /// `name`), "precessing" (`a` = epoch JD TT, `b` = value), "linear"
-    /// (`a` = zero year, `b` = rate per Julian year) or "star" (`star_data`,
-    /// `b` = sidereal longitude).
+    /// (`a` = zero year, `b` = rate per Julian year), "quadratic" (`a` =
+    /// epoch JD TT, `b` = value, `c` = rate, `d` = acceleration) or "star"
+    /// (`star_data`, `b` = sidereal longitude).
     #[allow(clippy::too_many_arguments)]
-    #[pyo3(signature = (kind, name, a, b, star_data, jd1, jd2, scale_name))]
+    #[pyo3(signature = (kind, name, a, b, c, d, star_data, jd1, jd2, scale_name))]
     fn ayanamsa<'py>(
         &self,
         py: Python<'py>,
@@ -239,6 +247,8 @@ impl PyEphemeris {
         name: &str,
         a: f64,
         b: f64,
+        c: f64,
+        d: f64,
         star_data: Option<StarTuple>,
         jd1: In<'py>,
         jd2: In<'py>,
@@ -257,6 +267,12 @@ impl PyEphemeris {
             ("linear", _) => AyanamsaDefinition::Linear {
                 zero_year: a,
                 rate: b,
+            },
+            ("quadratic", _) => AyanamsaDefinition::Quadratic {
+                epoch_jd: a,
+                value: b,
+                rate: c,
+                acceleration: d,
             },
             ("star", Some(st)) => AyanamsaDefinition::Star {
                 star: Box::new(star(st)),

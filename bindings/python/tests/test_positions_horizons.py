@@ -115,8 +115,8 @@ def test_apparent_distance_and_range_rate(eph: Ephemeris) -> None:
             tdb = ts.convert(t, "tdb")
             et = ((tdb.jd1 - 2451545.0) + tdb.jd2) * 86400
             tau = p.distance * AU_KM / C_KM_S
-            target = np.asarray(eph.barycentric_state(naif, et - tau))
-            earth = np.asarray(eph.barycentric_state(399, et))
+            target = np.concatenate(eph.barycentric_state(naif, et - tau))
+            earth = np.concatenate(eph.barycentric_state(399, et))
             u = (target[:3] - earth[:3]) / np.linalg.norm(target[:3] - earth[:3])
             relative = float(u @ (target[3:] - earth[3:]))
             assert abs(relative - row["deldot_km_s"]) <= tol_rate(body), (body, row["date_tt"])

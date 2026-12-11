@@ -137,6 +137,7 @@ impl std::error::Error for HouseError {}
 
 /// House cusps and angles, radians.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
 pub struct Houses {
     /// Cusps of houses 1 to 12 (index 0 is house 1).
     pub cusps: [f64; 12],
@@ -344,11 +345,11 @@ pub fn houses(
 }
 
 impl crate::ephemeris::Ephemeris {
-    /// House cusps and angles at `t` for a place at geographic `latitude`
-    /// and east `longitude` (radians): ARMC is the local apparent sidereal
-    /// time, and the obliquity the true obliquity of date (IAU 2006 mean
-    /// obliquity plus the nutation in obliquity), so the cusps are in the
-    /// true ecliptic of date.
+    /// House cusps and angles at `t` for the `observer`'s geodetic latitude
+    /// and east longitude (its height is not used): ARMC is the local
+    /// apparent sidereal time, and the obliquity the true obliquity of date
+    /// (IAU 2006 mean obliquity plus the nutation in obliquity), so the
+    /// cusps are in the true ecliptic of date.
     ///
     /// # Errors
     ///
@@ -358,15 +359,15 @@ impl crate::ephemeris::Ephemeris {
     pub fn houses(
         &self,
         t: crate::time::Time,
-        latitude: f64,
-        longitude: f64,
+        observer: &crate::riseset::Observer,
         system: HouseSystem,
     ) -> Result<Houses, crate::ephemeris::EphemerisError> {
         let ts = self.time_scales();
         let tt = ts.convert(t, crate::time::Scale::Tt)?.jd;
-        let armc = ts.gast(t)? + longitude;
+        let armc = ts.gast(t)? + observer.longitude;
         let eps = crate::earth::precession::mean_obliquity(tt) + ts.nutation().nutation(tt).deps;
-        houses(armc, latitude, eps, system).map_err(crate::ephemeris::EphemerisError::Houses)
+        houses(armc, observer.latitude, eps, system)
+            .map_err(crate::ephemeris::EphemerisError::Houses)
     }
 }
 

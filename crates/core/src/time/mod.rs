@@ -197,6 +197,40 @@ impl Time {
     pub fn new(scale: Scale, jd: JulianDate) -> Self {
         Time { scale, jd }
     }
+
+    /// The instant of a calendar date and clock time in `scale`, for the
+    /// scales with 86 400 s per day (TAI, TT, TDB, UT1). UTC dates need
+    /// [`TimeScales::utc`], which knows the leap seconds.
+    ///
+    /// ```
+    /// use ephetron::{Calendar, CalendarDate, Scale, Time};
+    ///
+    /// let date = CalendarDate::new(2000, 1, 1);
+    /// let t = Time::from_calendar(Scale::Tt, Calendar::MIXED_1582, date, 12, 0, 0.0)?;
+    /// assert_eq!(t.jd.jd(), 2451545.0);
+    /// # Ok::<(), ephetron::TimeError>(())
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// [`TimeError::InvalidInput`] for UTC, a date that does not exist in
+    /// `calendar`, or a clock time outside 00:00:00 to 23:59:59.999….
+    pub fn from_calendar(
+        scale: Scale,
+        calendar: Calendar,
+        date: CalendarDate,
+        hour: u8,
+        minute: u8,
+        second: f64,
+    ) -> Result<Self, TimeError> {
+        if scale == Scale::Utc {
+            return Err(TimeError::InvalidInput(
+                "UTC days can have a leap second; use TimeScales::utc for UTC dates".to_owned(),
+            ));
+        }
+        let seconds = seconds_of_day(hour, minute, second)?;
+        Ok(Time::new(scale, calendar.to_julian_date(date, seconds)?))
+    }
 }
 
 /// The names of the models a [`TimeScales`] uses, for reporting with

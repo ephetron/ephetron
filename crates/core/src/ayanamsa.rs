@@ -35,6 +35,7 @@ use crate::time::{JulianDate, Scale, Time};
 
 /// How an ayanamsa is defined.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum AyanamsaDefinition {
     /// `value` (radians) at `epoch_jd` (TT), carried with the IAU 2006
     /// general precession in longitude.

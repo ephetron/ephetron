@@ -52,7 +52,7 @@ select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF"]
 [tool.mypy]
 strict = true
 python_version = "3.11"
-files = ["python", "tests"]
+files = ["python", "tests", "examples"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -188,3 +188,16 @@ def test_time_object() -> None:
     assert str(Scale.TT) == "TT"
     with pytest.raises(ValueError):
         Time(0.0, scale="gps")  # type: ignore[call-overload]
+
+
+def test_time_from_calendar() -> None:
+    t = Time.from_calendar(2000, 1, 1, 12, scale="tt")
+    assert (t.jd1, t.jd2, t.scale) == (2451544.5, 0.5, Scale.TT)
+    # Before the 1582 reform the mixed calendar is Julian.
+    assert Time.from_calendar(1582, 10, 4, scale="ut1").jd == 2299159.5
+    assert Time.from_calendar(1582, 10, 4, scale="ut1", calendar="gregorian").jd == 2299149.5
+    days = Time.from_calendar(2024, 1, np.arange(1, 4), 6, scale="tdb")
+    assert days.shape == (3,)
+    np.testing.assert_array_equal(days.jd2, 0.25)
+    with pytest.raises(TimeError, match=r"TimeScales\.utc"):
+        Time.from_calendar(2024, 1, 1, scale="utc")

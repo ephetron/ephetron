@@ -222,6 +222,7 @@ impl Default for Corrections {
 
 /// The reference frame of a position.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[non_exhaustive]
 pub enum Frame {
     /// The ICRF (GCRS axes): right ascension and declination.
     Icrf,

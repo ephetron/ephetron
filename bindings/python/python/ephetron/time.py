@@ -317,6 +317,61 @@ class Time(Generic[J]):
         self._jd1 = a  # type: ignore[assignment]
         self._jd2 = b  # type: ignore[assignment]
 
+    @overload
+    @classmethod
+    def from_calendar(
+        cls,
+        year: int,
+        month: int,
+        day: int,
+        hour: int = 0,
+        minute: int = 0,
+        second: float = 0.0,
+        *,
+        scale: Scale | ScaleName,
+        calendar: CalendarName | Calendar = "mixed",
+    ) -> Time[float]: ...
+    @overload
+    @classmethod
+    def from_calendar(
+        cls,
+        year: npt.ArrayLike,
+        month: npt.ArrayLike,
+        day: npt.ArrayLike,
+        hour: npt.ArrayLike = 0,
+        minute: npt.ArrayLike = 0,
+        second: npt.ArrayLike = 0.0,
+        *,
+        scale: Scale | ScaleName,
+        calendar: CalendarName | Calendar = "mixed",
+    ) -> Time[FloatArray]: ...
+    @classmethod
+    def from_calendar(
+        cls,
+        year: npt.ArrayLike,
+        month: npt.ArrayLike,
+        day: npt.ArrayLike,
+        hour: npt.ArrayLike = 0,
+        minute: npt.ArrayLike = 0,
+        second: npt.ArrayLike = 0.0,
+        *,
+        scale: Scale | ScaleName,
+        calendar: CalendarName | Calendar = "mixed",
+    ) -> Time[Any]:
+        """The instant of a calendar date and clock time in ``scale``, for
+        the scales with 86 400 s per day (TAI, TT, TDB, UT1); see
+        :func:`jd_from_calendar`. Arguments broadcast.
+
+        UTC dates need :meth:`TimeScales.utc`, which knows the leap seconds;
+        UTC is undefined before 1960, so earlier civil times are usually
+        given in UT1.
+        """
+        s = Scale(scale)
+        if s is Scale.UTC:
+            raise TimeError("UTC days can have a leap second; use TimeScales.utc for UTC dates")
+        jd1, jd2 = jd_from_calendar(year, month, day, hour, minute, second, calendar=calendar)
+        return cls._from_normalized(jd1, jd2, s)
+
     @classmethod
     def _from_normalized(cls, jd1: Any, jd2: Any, scale: Scale) -> Time[Any]:
         t: Time[Any] = cls.__new__(cls)

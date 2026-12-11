@@ -1,0 +1,238 @@
+module ephetron
+  class AyanamsaValue(Generic)  (from ephetron.ephemeris)
+  class Calendar(object)  (from ephetron.time)
+  class Corrections(object)  (from ephetron.ephemeris)
+  class DeltaTRangeError(TimeError)
+  class DeltaTTable(object)  (from ephetron.time)
+  class EopRangeError(TimeError)
+  class EopTable(object)  (from ephetron.time)
+  class Ephemeris(object)  (from ephetron.ephemeris)
+  class Horizontal(Generic)  (from ephetron.riseset)
+  class HouseError(ValueError)
+  class Houses(Generic)  (from ephetron.houses)
+  class KernelError(ValueError)
+  class LinearAyanamsa(object)  (from ephetron.ephemeris)
+  class Position(Generic)  (from ephetron.ephemeris)
+  class PrecessingAyanamsa(object)  (from ephetron.ephemeris)
+  class QuadraticAyanamsa(object)  (from ephetron.ephemeris)
+  class Refraction(object)  (from ephetron.riseset)
+  class RiseTransitSet(object)  (from ephetron.riseset)
+  class Scale(StrEnum)  (from ephetron.time)
+  class SpkKernel(object)
+    staticmethod from_bytes(data)
+    def segments(self, /)
+    def state(self, /, target, center, et)
+  class SpkSegment(object)
+    property center
+    property data_type
+    property end_et
+    property frame
+    property name
+    property start_et
+    property supported
+    property target
+  class Star(object)  (from ephetron.ephemeris)
+  class StarAyanamsa(object)  (from ephetron.ephemeris)
+  class Time(Generic)  (from ephetron.time)
+  class TimeError(ValueError)
+  class TimeScales(object)  (from ephetron.time)
+  class UtcRangeError(TimeError)
+  value __version__: str
+  def download(name: 'str' = 'de440s.bsp', *, directory: 'str | os.PathLike[str] | None' = None, force: 'bool' = False) -> 'Path'
+  module earth
+  module ephemeris
+  module houses
+  module kernels
+  def open_kernel(source: 'str | os.PathLike[str]') -> 'SpkKernel'
+  module riseset
+  module time
+
+module ephetron.earth
+  names NutationModelName = 'iau2000a' | 'iau2000b'
+  def nutation(jd1: 'npt.ArrayLike', jd2: 'npt.ArrayLike' = 0.0, *, model: 'NutationModelName' = 'iau2000a') -> 'tuple[float, float] | tuple[FloatArray, FloatArray]'
+
+module ephetron.ephemeris
+  names AyanamsaName = 'lahiri' | 'krishnamurti' | 'new-kp' | 'raman' | 'fagan-bradley' | 'yukteshwar' | 'true-chitra'
+  type AyanamsaSpec
+  class AyanamsaValue(Generic)
+    field mean: F
+    field true_equinox: F
+  names BodyName = 'sun' | 'moon' | 'mercury' | 'venus' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto'
+  class Corrections(object)
+    field light_time: bool = True
+    field deflection: bool = True
+    field aberration: bool = True
+    classmethod named(cls, name: 'CorrectionsName | Corrections') -> 'Corrections'
+  names CorrectionsName = 'apparent' | 'astrometric' | 'geometric'
+  class Ephemeris(object)
+    def __init__(self, kernels: 'KernelSource | Sequence[KernelSource]' = 'de440s.bsp', *, time_scales: 'TimeScales | None' = None, planet_center: 'PlanetCenterName' = 'barycenter') -> 'None'
+    def ayanamsa(self, ayanamsa: 'AyanamsaSpec', t: 'Time[Any]') -> 'AyanamsaValue[Any]'
+    def barycentric_state(self, naif_id: 'int', et: 'float') -> 'tuple[list[float], list[float]]'
+    def describe(self) -> 'EphemerisReport'
+    def equation_of_time(self, t: 'Time[Any]') -> 'Any'
+    def horizontal(self, body: 'BodyName', t: 'Time[Any]', *, latitude: 'npt.ArrayLike', longitude: 'npt.ArrayLike', height: 'npt.ArrayLike' = 0.0, corrections: 'CorrectionsName | Corrections' = 'apparent') -> 'Horizontal[Any]'
+    def houses(self, t: 'Time[Any]', *, latitude: 'npt.ArrayLike', longitude: 'npt.ArrayLike', system: 'HouseSystemName') -> 'Houses[Any]'
+    def lunar_point(self, point: 'LunarPointName', t: 'Time[Any]', *, frame: 'FrameName' = 'true-ecliptic-of-date') -> 'Position[Any]'
+    def position(self, body: 'BodyName', t: 'Time[Any]', *, frame: 'FrameName' = 'true-ecliptic-of-date', corrections: 'CorrectionsName | Corrections' = 'apparent') -> 'Position[Any]'
+    def rise_transit_set(self, body: 'BodyName', start: 'Time[float]', *, latitude: 'float', longitude: 'float', height: 'float' = 0.0, limb: 'LimbName' = 'upper', refraction: 'Refraction | None' = Refraction(pressure_hpa=1010.0, temperature_c=10.0), horizon: 'float' = 0.0) -> 'RiseTransitSet'
+    def sidereal_position(self, body: 'BodyName', t: 'Time[Any]', *, ayanamsa: 'AyanamsaSpec', corrections: 'CorrectionsName | Corrections' = 'apparent') -> 'Position[Any]'
+    def star_position(self, star: 'Star', t: 'Time[Any]', *, frame: 'FrameName' = 'true-ecliptic-of-date', corrections: 'CorrectionsName | Corrections' = 'apparent') -> 'Position[Any]'
+    property time_scales
+  class EphemerisReport(object)
+    field time: ModelReport
+    field planet_center: str
+    field apparent_place: str
+  names FrameName = 'icrf' | 'mean-equator-of-date' | 'true-equator-of-date' | 'mean-ecliptic-of-date' | 'true-ecliptic-of-date'
+  value HIPPARCOS_EPOCH_JD: float
+  class LinearAyanamsa(object)
+    field zero_year: float
+    field rate: float
+    field name: str = 'user'
+  names LunarPointName = 'mean-node' | 'true-node' | 'mean-apogee' | 'osculating-apogee'
+  names PlanetCenterName = 'barycenter' | 'body'
+  class Position(Generic)
+    field longitude: F
+    field latitude: F
+    field distance: F
+    field longitude_speed: F
+    field latitude_speed: F
+    field distance_speed: F
+  class PrecessingAyanamsa(object)
+    field epoch_jd: float
+    field value: float
+    field name: str = 'user'
+  class QuadraticAyanamsa(object)
+    field epoch_jd: float
+    field value: float
+    field rate: float
+    field acceleration: float = 0.0
+    field name: str = 'user'
+  class Star(object)
+    field name: str
+    field ra: float
+    field dec: float
+    field pm_ra_cos_dec: float = 0.0
+    field pm_dec: float = 0.0
+    field parallax: float = 0.0
+    field radial_velocity: float = 0.0
+    field epoch_jd: float = 2448349.0625
+    classmethod spica(cls) -> 'Star'
+  class StarAyanamsa(object)
+    field star: Star
+    field longitude: float
+    field name: str = 'user'
+
+module ephetron.houses
+  class HouseError(ValueError)  (from ephetron)
+  names HouseSystemName = 'placidus' | 'koch' | 'porphyry' | 'regiomontanus' | 'campanus' | 'equal' | 'whole-sign'
+  class Houses(Generic)
+    field cusps: FloatArray
+    field ascendant: F
+    field midheaven: F
+    field armc: F
+    field vertex: F
+  def houses(armc: 'npt.ArrayLike', latitude: 'npt.ArrayLike', obliquity: 'npt.ArrayLike', *, system: 'HouseSystemName') -> 'Houses[Any]'
+
+module ephetron.kernels
+  value KNOWN_KERNELS: dict
+  class KernelInfo(object)
+    field name: str
+    field size: int
+    field sha256: str
+    field urls: tuple[str, ...]
+    field description: str
+  def cache_dir() -> 'Path'
+  def download(name: 'str' = 'de440s.bsp', *, directory: 'str | os.PathLike[str] | None' = None, force: 'bool' = False) -> 'Path'
+  def open_kernel(source: 'str | os.PathLike[str]') -> 'SpkKernel'
+
+module ephetron.riseset
+  class Horizontal(Generic)
+    field azimuth: F
+    field altitude: F
+    field distance: F
+  names LimbName = 'center' | 'upper' | 'lower'
+  class Refraction(object)
+    field pressure_hpa: float = 1010.0
+    field temperature_c: float = 10.0
+  class RiseTransitSet(object)
+    field rise: Time[float] | None
+    field transit: Time[float] | None
+    field set: Time[float] | None
+    field lower_transit: Time[float] | None
+    field always_above: bool
+    field always_below: bool
+  value STANDARD_REFRACTION: Refraction
+  def refraction(apparent_altitude: 'npt.ArrayLike', model: 'Refraction' = Refraction(pressure_hpa=1010.0, temperature_c=10.0)) -> 'Any'
+
+module ephetron.time
+  class Calendar(object)
+    field kind: CalendarName = 'mixed'
+    field first_gregorian_jdn: int = 2299161
+    classmethod mixed(cls, first_gregorian_jdn: 'int' = 2299161) -> 'Calendar'
+  class CalendarDateTime(Generic)
+    field year: T
+    field month: T
+    field day: T
+    field hour: T
+    field minute: T
+    field second: F
+  names CalendarName = 'gregorian' | 'julian' | 'mixed'
+  class DeltaT(Generic)
+    field seconds: F
+    field regime: R
+  names DeltaTModelName = 'builtin' | 'espenak-meeus-2006'
+  class DeltaTRangeError(TimeError)  (from ephetron)
+  names DeltaTRegimeName = 'observed' | 'predicted' | 'reconstructed' | 'extrapolated' | 'user-supplied'
+  class DeltaTTable(object)
+    field years: npt.ArrayLike
+    field seconds: npt.ArrayLike
+    field name: str = 'user'
+  class EopRangeError(TimeError)  (from ephetron)
+  class EopTable(object)
+    field mjd: npt.ArrayLike
+    field ut1_minus_utc: npt.ArrayLike
+    field name: str = 'user'
+  value GREGORIAN_REFORM_JDN: int
+  class ModelReport(object)
+    field leap_seconds: str
+    field utc_policy: str
+    field tdb: str
+    field ut1: str
+    field delta_t_policy: str
+    field precession: str
+    field nutation: str
+  class Scale(StrEnum)
+    UTC = 'utc'
+    TAI = 'tai'
+    TT = 'tt'
+    TDB = 'tdb'
+    UT1 = 'ut1'
+  names ScaleName = 'utc' | 'tai' | 'tt' | 'tdb' | 'ut1'
+  class Time(Generic)
+    def __init__(self, jd1: 'npt.ArrayLike', jd2: 'npt.ArrayLike' = 0.0, *, scale: 'Scale | ScaleName') -> 'None'
+    classmethod from_calendar(cls, year: 'npt.ArrayLike', month: 'npt.ArrayLike', day: 'npt.ArrayLike', hour: 'npt.ArrayLike' = 0, minute: 'npt.ArrayLike' = 0, second: 'npt.ArrayLike' = 0.0, *, scale: 'Scale | ScaleName', calendar: 'CalendarName | Calendar' = 'mixed') -> 'Time[Any]'
+    property jd
+    property jd1
+    property jd2
+    property mjd
+    property scale
+    property shape
+  class TimeError(ValueError)  (from ephetron)
+  class TimeScales(object)
+    def __init__(self, *, utc_beyond_table: 'UtcPolicyName' = 'error', leap_second_file: 'str | os.PathLike[str] | None' = None, delta_t: 'DeltaTModelName | float | DeltaTTable' = 'builtin', delta_t_extrapolation: 'bool' = False, ut1_minus_utc: 'float | EopTable | None' = None, nutation: 'NutationModelName' = 'iau2000a') -> 'None'
+    def convert(self, t: 'Time[J]', to: 'Scale | ScaleName') -> 'Time[J]'
+    def delta_t(self, t: 'Time[Any]') -> 'DeltaT[Any, Any]'
+    def describe(self) -> 'ModelReport'
+    def earth_rotation_angle(self, t: 'Time[Any]') -> 'Any'
+    def equation_of_equinoxes(self, t: 'Time[Any]') -> 'Any'
+    def gast(self, t: 'Time[Any]') -> 'Any'
+    def gmst(self, t: 'Time[Any]') -> 'Any'
+    property nutation
+    def utc(self, year: 'npt.ArrayLike', month: 'npt.ArrayLike', day: 'npt.ArrayLike', hour: 'npt.ArrayLike' = 0, minute: 'npt.ArrayLike' = 0, second: 'npt.ArrayLike' = 0.0) -> 'Time[Any]'
+    def utc_to_calendar(self, t: 'Time[Any]') -> 'CalendarDateTime[Any, Any]'
+  names UtcPolicyName = 'error' | 'assume_no_new_leap_seconds'
+  class UtcRangeError(TimeError)  (from ephetron)
+  def calendar_from_jd(jd1: 'npt.ArrayLike', jd2: 'npt.ArrayLike' = 0.0, *, calendar: 'CalendarName | Calendar' = 'mixed') -> 'CalendarDateTime[int, float] | CalendarDateTime[IntArray, FloatArray]'
+  def jd_from_calendar(year: 'npt.ArrayLike', month: 'npt.ArrayLike', day: 'npt.ArrayLike', hour: 'npt.ArrayLike' = 0, minute: 'npt.ArrayLike' = 0, second: 'npt.ArrayLike' = 0.0, *, calendar: 'CalendarName | Calendar' = 'mixed') -> 'tuple[float, float] | tuple[FloatArray, FloatArray]'
+  def normalize_jd(jd1: 'npt.ArrayLike', jd2: 'npt.ArrayLike' = 0.0) -> 'tuple[float, float] | tuple[FloatArray, FloatArray]'
+  def tdb_minus_tt(jd1: 'npt.ArrayLike', jd2: 'npt.ArrayLike' = 0.0, *, ut: 'npt.ArrayLike' = 0.0, elong: 'npt.ArrayLike' = 0.0, u: 'npt.ArrayLike' = 0.0, v: 'npt.ArrayLike' = 0.0) -> 'float | FloatArray'

@@ -21,7 +21,7 @@ use pyo3::exceptions::{PyOSError, PyValueError};
 use pyo3::prelude::*;
 
 create_exception!(
-    _core,
+    ephetron,
     KernelError,
     PyValueError,
     "A kernel is invalid, unsupported, or does not cover the request."
@@ -35,7 +35,7 @@ pub(crate) fn to_py_err(e: &SpkError) -> PyErr {
 }
 
 /// One segment of an SPK kernel.
-#[pyclass(name = "SpkSegment", module = "ephetron._core", frozen)]
+#[pyclass(name = "SpkSegment", module = "ephetron", frozen)]
 struct PySegment {
     #[pyo3(get)]
     name: String,
@@ -81,7 +81,7 @@ impl PySegment {
 }
 
 /// An SPK kernel loaded into memory.
-#[pyclass(name = "SpkKernel", module = "ephetron._core", frozen)]
+#[pyclass(name = "SpkKernel", module = "ephetron", frozen)]
 pub(crate) struct PySpk {
     pub(crate) inner: Arc<Spk>,
 }

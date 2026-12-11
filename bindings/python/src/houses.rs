@@ -2,6 +2,7 @@
 
 use ephetron::ephemeris::EphemerisError;
 use ephetron::houses::{HouseError as CoreHouseError, HouseSystem, Houses, houses};
+use ephetron::riseset::Observer;
 use ephetron::time::{JulianDate, Time};
 use pyo3::create_exception;
 use pyo3::exceptions::PyValueError;
@@ -11,7 +12,7 @@ use crate::batch::{In, Out, run};
 use crate::ephemeris::{PyEphemeris, scale};
 
 create_exception!(
-    _core,
+    ephetron,
     HouseError,
     PyValueError,
     "A house system is undefined at this latitude and time."
@@ -87,7 +88,12 @@ impl PyEphemeris {
             [&jd1, &jd2, &latitude, &longitude],
             |[a, b, lat, lon]| {
                 let t = Time::new(sc, JulianDate::new(a, b)?);
-                Ok(row(&eph.houses(t, lat, lon, sys)?))
+                let observer = Observer {
+                    latitude: lat,
+                    longitude: lon,
+                    height: 0.0,
+                };
+                Ok(row(&eph.houses(t, &observer, sys)?))
             },
             eph_err,
         )?;

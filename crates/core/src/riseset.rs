@@ -92,6 +92,7 @@ impl Observer {
 
 /// Atmospheric refraction for events.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
 pub enum Refraction {
     /// No refraction (airless).
     None,
@@ -161,6 +162,7 @@ pub enum Limb {
 
 /// Options for rising and setting.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
 pub struct RiseSetOptions {
     /// The point of the disc.
     pub limb: Limb,
@@ -194,6 +196,7 @@ pub struct Horizontal {
 
 /// The events of one day.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
 pub struct RiseTransitSet {
     /// First rising in the window.
     pub rise: Option<Time>,

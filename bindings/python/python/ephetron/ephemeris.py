@@ -53,6 +53,7 @@ __all__ = [
     "PlanetCenterName",
     "Position",
     "PrecessingAyanamsa",
+    "QuadraticAyanamsa",
     "Star",
     "StarAyanamsa",
 ]
@@ -217,6 +218,18 @@ class LinearAyanamsa:
 
 
 @dataclass(frozen=True)
+class QuadraticAyanamsa:
+    """A user-defined ayanamsa: ``value + rate·T + acceleration·T²``
+    (radians), with ``T`` the Julian years since ``epoch_jd`` (TT)."""
+
+    epoch_jd: float
+    value: float
+    rate: float
+    acceleration: float = 0.0
+    name: str = "user"
+
+
+@dataclass(frozen=True)
 class StarAyanamsa:
     """A user-defined ayanamsa holding ``star`` at sidereal ``longitude``
     (radians), from its apparent place in the true ecliptic of date."""
@@ -227,7 +240,12 @@ class StarAyanamsa:
 
 
 AyanamsaSpec: TypeAlias = (
-    "AyanamsaName | PrecessingAyanamsa | LinearAyanamsa | StarAyanamsa | Callable[[Time[Any]], Any]"
+    AyanamsaName
+    | PrecessingAyanamsa
+    | LinearAyanamsa
+    | QuadraticAyanamsa
+    | StarAyanamsa
+    | Callable[[Time[Any]], Any]
 )
 """A built-in ayanamsa's name, a user definition, or a function of a
 :class:`~ephetron.time.Time` returning the mean ayanamsa in radians."""
@@ -279,11 +297,12 @@ class Ephemeris:
         """The names and versions of the models in use."""
         return EphemerisReport(time=self._time_scales.describe(), **self._core.describe())
 
-    def barycentric_state(self, naif_id: int, et: float) -> tuple[float, ...]:
-        """Barycentric position (km) and velocity (km/s) of the body with
+    def barycentric_state(self, naif_id: int, et: float) -> tuple[list[float], list[float]]:
+        """Barycentric ``(position, velocity)``, km and km/s, of the body with
         NAIF ID ``naif_id`` at ``et``, TDB seconds past J2000, chaining
-        kernel segments to the solar-system barycentre."""
-        return tuple(self._core.barycentric_state(naif_id, et))
+        kernel segments to the solar-system barycentre. The same form as
+        :meth:`ephetron.SpkKernel.state`."""
+        return self._core.barycentric_state(naif_id, et)
 
     @overload
     def position(
@@ -419,19 +438,22 @@ class Ephemeris:
             if shape == ():
                 return AyanamsaValue(float(mean), float(true))
             return AyanamsaValue(mean * np.ones(shape), np.asarray(true))
-        kind, name, x, y, star = "named", "", 0.0, 0.0, None
+        kind, name, x, y, rate, accel, star = "named", "", 0.0, 0.0, 0.0, 0.0, None
         if isinstance(ayanamsa, str):
             name = ayanamsa
         elif isinstance(ayanamsa, PrecessingAyanamsa):
             kind, name, x, y = "precessing", ayanamsa.name, ayanamsa.epoch_jd, ayanamsa.value
         elif isinstance(ayanamsa, LinearAyanamsa):
             kind, name, x, y = "linear", ayanamsa.name, ayanamsa.zero_year, ayanamsa.rate
+        elif isinstance(ayanamsa, QuadraticAyanamsa):
+            kind, name, x, y = "quadratic", ayanamsa.name, ayanamsa.epoch_jd, ayanamsa.value
+            rate, accel = ayanamsa.rate, ayanamsa.acceleration
         elif isinstance(ayanamsa, StarAyanamsa):
             kind, name, y = "star", ayanamsa.name, ayanamsa.longitude
             star = ayanamsa.star._tuple()
         else:
             raise TypeError(f"not an ayanamsa: {ayanamsa!r}")
-        mean, true = self._core.ayanamsa(kind, name, x, y, star, a, b, t.scale.value)
+        mean, true = self._core.ayanamsa(kind, name, x, y, rate, accel, star, a, b, t.scale.value)
         return AyanamsaValue(shaped(mean, shape), shaped(true, shape))
 
     @overload

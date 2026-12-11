@@ -28,12 +28,37 @@ jobs:
       fail-fast: false
       matrix:
         os: ${{ fromJSON((github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')) && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
+    env:
+      # The doctests (crate docs and docs/rust.md) need DE440s; with
+      # EPHETRON_REQUIRE_KERNELS=1 a missing kernel fails them instead of
+      # skipping them. Same cache as the Python job.
+      EPHETRON_DATA_DIR: ~/ephetron-kernels
+      EPHETRON_REQUIRE_KERNELS: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        with:
+          path: ~/ephetron-kernels
+          key: kernels-de440s-c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2
+          enableCrossOsArchive: true
+      - name: Download DE440s
+        shell: bash
+        run: |
+          f="$HOME/ephetron-kernels/de440s.bsp"
+          if [ ! -f "$f" ]; then
+            mkdir -p "$HOME/ephetron-kernels"
+            curl -fsSL --retry 3 -o "$f" https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de440s.bsp
+          fi
+          sum="c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2"
+          if command -v sha256sum >/dev/null; then
+            echo "$sum  $f" | sha256sum -c -
+          else
+            echo "$sum  $f" | shasum -a 256 -c -
+          fi
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
@@ -50,7 +75,8 @@ jobs:
       run:
         working-directory: bindings/python
     env:
-      # Real-kernel tests download DE440s once; the cache key is its SHA-256.
+      # Real-kernel tests, the documentation examples (tests/test_docs.py)
+      # and examples/ download DE440s once; the cache key is its SHA-256.
       EPHETRON_DATA_DIR: ~/ephetron-kernels
       EPHETRON_DOWNLOAD_KERNELS: "1"
     steps:

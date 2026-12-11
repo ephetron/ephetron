@@ -15,28 +15,28 @@ use pyo3::prelude::*;
 use crate::batch::{In, Out, run};
 
 create_exception!(
-    _core,
+    ephetron,
     TimeError,
     PyValueError,
     "An invalid date, or a time outside the range of a time scale or model."
 );
 
 create_exception!(
-    _core,
+    ephetron,
     UtcRangeError,
     TimeError,
     "A UTC date before 1960 or beyond the leap-second table's expiry."
 );
 
 create_exception!(
-    _core,
+    ephetron,
     DeltaTRangeError,
     TimeError,
     "ΔT would be extrapolated (and that is not allowed), or a ΔT table does not cover the date."
 );
 
 create_exception!(
-    _core,
+    ephetron,
     EopRangeError,
     TimeError,
     "A UT1 - UTC table does not cover the date."

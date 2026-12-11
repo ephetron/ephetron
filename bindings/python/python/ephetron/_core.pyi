@@ -113,7 +113,7 @@ class Ephemeris:
         self, kernels: list[SpkKernel], time_scales: TimeScales, planet_center: str
     ) -> None: ...
     def describe(self) -> dict[str, str]: ...
-    def barycentric_state(self, target: int, et: float) -> list[float]: ...
+    def barycentric_state(self, target: int, et: float) -> tuple[list[float], list[float]]: ...
     def position(
         self,
         body_name: str,
@@ -144,6 +144,8 @@ class Ephemeris:
         name: str,
         a: float,
         b: float,
+        c: float,
+        d: float,
         star_data: StarTuple | None,
         jd1: FloatArray,
         jd2: FloatArray,

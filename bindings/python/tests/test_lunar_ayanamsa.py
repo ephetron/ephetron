@@ -14,6 +14,7 @@ from ephetron.ephemeris import (
     FrameName,
     LinearAyanamsa,
     PrecessingAyanamsa,
+    QuadraticAyanamsa,
     StarAyanamsa,
 )
 from jplephem.spk import SPK
@@ -248,6 +249,20 @@ def test_kp_ayanamsas(eph: Ephemeris) -> None:
         t = Time(jd, scale="tt")
         diff = eph.ayanamsa("krishnamurti", t).mean - eph.ayanamsa("new-kp", t).mean
         assert abs(diff) <= 60 * AS
+
+
+def test_quadratic_ayanamsa_reproduces_new_kp(eph: Ephemeris) -> None:
+    new_kp = QuadraticAyanamsa(
+        epoch_jd=2415124.5,
+        value=np.radians(22 + 22 / 60 + 30 / 3600),
+        rate=50.2388475 * AS,
+        acceleration=0.000111 * AS,
+        name="my-kp",
+    )
+    t = Time(np.array([2415124.5, 2451544.5, 2488069.5]), scale="tt")
+    np.testing.assert_allclose(
+        eph.ayanamsa(new_kp, t).mean, eph.ayanamsa("new-kp", t).mean, rtol=0, atol=1e-15
+    )
 
 
 def test_true_chitra_puts_spica_at_180(eph: Ephemeris) -> None:

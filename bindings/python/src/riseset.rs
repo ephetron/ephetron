@@ -94,11 +94,10 @@ impl PyEphemeris {
                 temperature_c,
             },
         };
-        let options = RiseSetOptions {
-            limb,
-            refraction,
-            horizon,
-        };
+        let mut options = RiseSetOptions::default();
+        options.limb = limb;
+        options.refraction = refraction;
+        options.horizon = horizon;
         let observer = Observer {
             latitude,
             longitude,
