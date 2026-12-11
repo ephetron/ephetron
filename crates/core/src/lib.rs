@@ -57,7 +57,8 @@ pub mod time;
 pub use ayanamsa::{Ayanamsa, AyanamsaDefinition, AyanamsaValue};
 pub use earth::NutationModel;
 pub use ephemeris::{
-    Body, Corrections, Ephemeris, EphemerisError, EphemerisReport, Frame, PlanetCenter, Position,
+    Body, Center, Corrections, Ephemeris, EphemerisError, EphemerisReport, Frame, PlanetCenter,
+    Position,
 };
 pub use houses::{HouseError, HouseSystem, Houses};
 pub use lunar::LunarPoint;

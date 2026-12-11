@@ -1,17 +1,17 @@
-//! Geocentric positions of the Sun, Moon and planets, and apparent places of
-//! stars.
+//! Positions of the Sun, Moon and planets, and apparent places of stars.
 //!
 //! An [`Ephemeris`] holds one or more SPK kernels and a [`TimeScales`]. Its
-//! positions are geocentric, with explicit corrections ([`Corrections`])
-//! and frames ([`Frame`]).
+//! positions are geocentric by default, or seen from another [`Center`]
+//! (a place on the Earth, the Sun, the barycentre), with explicit
+//! corrections ([`Corrections`]) and frames ([`Frame`]).
 //!
 //! The apparent place is computed in documented steps (*Explanatory
 //! Supplement to the Astronomical Almanac*, 3rd ed., §7.2; the same chain
 //! as ERFA's `eraAtciq`):
 //!
 //! 1. **Light-time.** The body's barycentric position is taken at `t − τ`,
-//!    where `τ` is the light time from the body to the Earth's centre at
-//!    `t`, iterated to 1e-10 s.
+//!    where `τ` is the light time from the body to the observer (by
+//!    default the Earth's centre) at `t`, iterated to 1e-10 s.
 //! 2. **Gravitational deflection** of light by the Sun (no other bodies;
 //!    not applied to the Sun itself).
 //! 3. **Stellar aberration** with the Earth's barycentric velocity
@@ -76,10 +76,14 @@ pub enum Body {
     Neptune,
     /// Pluto.
     Pluto,
+    /// The Earth, for heliocentric and barycentric positions. Not in
+    /// [`Body::ALL`], which lists the bodies of a geocentric chart.
+    Earth,
 }
 
 impl Body {
-    /// Every body, in the conventional order.
+    /// The bodies of a geocentric chart, in the conventional order (every
+    /// body except [`Body::Earth`]).
     pub const ALL: [Body; 10] = [
         Body::Sun,
         Body::Moon,
@@ -107,6 +111,7 @@ impl Body {
             Body::Uranus => "uranus",
             Body::Neptune => "neptune",
             Body::Pluto => "pluto",
+            Body::Earth => "earth",
         }
     }
 
@@ -118,15 +123,16 @@ impl Body {
     pub fn from_name(name: &str) -> Result<Self, EphemerisError> {
         Body::ALL
             .into_iter()
+            .chain([Body::Earth])
             .find(|b| b.name().eq_ignore_ascii_case(name))
             .ok_or_else(|| EphemerisError::InvalidInput(format!("unknown body {name:?}")))
     }
 
     /// The NAIF ID used for this body under `center`.
     ///
-    /// The Sun, Moon, Mercury and Venus always use the body itself (10,
-    /// 301, 199, 299); for Mercury and Venus the system barycentre is the
-    /// body. Mars to Pluto use the system barycentre (4–9) or the body
+    /// The Sun, Moon, Mercury, Venus and the Earth always use the body
+    /// itself (10, 301, 199, 299, 399); for Mercury and Venus the system
+    /// barycentre is the body. Mars to Pluto use the system barycentre (4–9) or the body
     /// centre (499–999).
     #[must_use]
     pub fn naif_id(self, center: PlanetCenter) -> i32 {
@@ -135,6 +141,7 @@ impl Body {
             Body::Moon => return 301,
             Body::Mercury => return 199,
             Body::Venus => return 299,
+            Body::Earth => return EARTH,
             Body::Mars => 4,
             Body::Jupiter => 5,
             Body::Saturn => 6,
@@ -220,6 +227,43 @@ impl Default for Corrections {
     }
 }
 
+/// The point a position is seen from.
+///
+/// The corrections are those of an observer at that point: light-time to
+/// it, and aberration with its barycentric velocity. Gravitational
+/// deflection by the Sun is applied only from the Earth (geocentric and
+/// topocentric); seen from the Sun or the barycentre it is left out.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[non_exhaustive]
+pub enum Center {
+    /// The centre of the Earth. Default.
+    #[default]
+    Geocentric,
+    /// A place on the Earth's surface: its position from the Earth's
+    /// rotation (apparent sidereal time, no polar motion), and its velocity
+    /// with the diurnal rotation, as for [`Ephemeris::horizontal`].
+    Topocentric(crate::riseset::Observer),
+    /// The centre of the Sun.
+    Heliocentric,
+    /// The solar-system barycentre. The barycentre does not move, so no
+    /// aberration is applied.
+    Barycentric,
+}
+
+impl Center {
+    /// The name of the kind of centre: `"geocentric"`, `"topocentric"`,
+    /// `"heliocentric"` or `"barycentric"`.
+    #[must_use]
+    pub fn name(&self) -> &'static str {
+        match self {
+            Center::Geocentric => "geocentric",
+            Center::Topocentric(_) => "topocentric",
+            Center::Heliocentric => "heliocentric",
+            Center::Barycentric => "barycentric",
+        }
+    }
+}
+
 /// The reference frame of a position.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[non_exhaustive]
@@ -236,10 +280,17 @@ pub enum Frame {
     /// nutation in longitude). Default.
     #[default]
     TrueEclipticOfDate,
+    /// Mean equator and equinox of J2000.0 (the dynamical "J2000" or
+    /// EME2000 frame): the ICRF turned by the frame bias, about 23 mas.
+    MeanEquatorJ2000,
+    /// Mean ecliptic and equinox of J2000.0 (IAU 2006 ecliptic), the frame
+    /// of most heliocentric tables.
+    MeanEclipticJ2000,
 }
 
 impl Frame {
-    /// Every frame.
+    /// The ICRF and the frames of date (the frames of 0.1). The J2000
+    /// frames are in [`Frame::J2000`].
     pub const ALL: [Frame; 5] = [
         Frame::Icrf,
         Frame::MeanEquatorOfDate,
@@ -247,6 +298,9 @@ impl Frame {
         Frame::MeanEclipticOfDate,
         Frame::TrueEclipticOfDate,
     ];
+
+    /// The mean equator and the mean ecliptic of J2000.0.
+    pub const J2000: [Frame; 2] = [Frame::MeanEquatorJ2000, Frame::MeanEclipticJ2000];
 
     /// The frame's name, as used by the bindings.
     #[must_use]
@@ -257,6 +311,8 @@ impl Frame {
             Frame::TrueEquatorOfDate => "true-equator-of-date",
             Frame::MeanEclipticOfDate => "mean-ecliptic-of-date",
             Frame::TrueEclipticOfDate => "true-ecliptic-of-date",
+            Frame::MeanEquatorJ2000 => "mean-equator-j2000",
+            Frame::MeanEclipticJ2000 => "mean-ecliptic-j2000",
         }
     }
 
@@ -268,25 +324,35 @@ impl Frame {
     pub fn from_name(name: &str) -> Result<Self, EphemerisError> {
         Frame::ALL
             .into_iter()
+            .chain(Frame::J2000)
             .find(|f| f.name() == name)
             .ok_or_else(|| EphemerisError::InvalidInput(format!("unknown frame {name:?}")))
     }
 
-    /// The rotation matrix from the GCRS to this frame at a TT date.
+    /// The rotation matrix from the GCRS to this frame at a TT date (the
+    /// J2000 frames do not depend on the date).
     #[must_use]
     pub fn matrix(self, tt: JulianDate, nutation: NutationModel) -> Matrix3 {
+        let tt = match self {
+            Frame::MeanEquatorJ2000 | Frame::MeanEclipticJ2000 => JulianDate::J2000,
+            _ => tt,
+        };
         let fw = fukushima_williams(tt);
         let nut = || nutation.nutation(tt);
         match self {
             Frame::Icrf => crate::earth::matrix::IDENTITY,
-            Frame::MeanEquatorOfDate => fw_matrix(fw.gamb, fw.phib, fw.psib, fw.epsa),
+            Frame::MeanEquatorOfDate | Frame::MeanEquatorJ2000 => {
+                fw_matrix(fw.gamb, fw.phib, fw.psib, fw.epsa)
+            }
             Frame::TrueEquatorOfDate => {
                 let Nutation { dpsi, deps } = nut();
                 fw_matrix(fw.gamb, fw.phib, fw.psib + dpsi, fw.epsa + deps)
             }
             // Leaving out the final rotation to the equator gives the
             // ecliptic of date (as ERFA's eraEcm06).
-            Frame::MeanEclipticOfDate => fw_matrix(fw.gamb, fw.phib, fw.psib, 0.0),
+            Frame::MeanEclipticOfDate | Frame::MeanEclipticJ2000 => {
+                fw_matrix(fw.gamb, fw.phib, fw.psib, 0.0)
+            }
             Frame::TrueEclipticOfDate => fw_matrix(fw.gamb, fw.phib, fw.psib + nut().dpsi, 0.0),
         }
     }
@@ -377,6 +443,11 @@ pub(crate) struct BaryState {
 pub(crate) struct Instant {
     pub(crate) tt: JulianDate,
     pub(crate) tdb: JulianDate,
+}
+
+/// TDB seconds past J2000 of a TDB Julian date.
+fn et_of(tdb: JulianDate) -> f64 {
+    ((tdb.jd1() - J2000) + tdb.jd2()) * SECONDS_PER_DAY
 }
 
 /// Geocentric positions from JPL kernels.
@@ -510,17 +581,6 @@ impl Ephemeris {
         Ok(self.time_scales.convert(t, Scale::Tt)?.jd)
     }
 
-    /// Geocentric vector of a body in the GCRS (au) at one instant, with
-    /// the given corrections.
-    fn gcrs_vector(
-        &self,
-        target: i32,
-        tdb: JulianDate,
-        corr: Corrections,
-    ) -> Result<Vector3, SpkError> {
-        self.observed_vector(target, tdb, corr, None)
-    }
-
     /// The vector from an observer to a body in the GCRS (au) at one
     /// instant, with the given corrections. `observer` is the observer's
     /// GCRS position (au) and velocity (au/day) relative to the Earth's
@@ -532,25 +592,39 @@ impl Ephemeris {
         corr: Corrections,
         observer: Option<&BaryState>,
     ) -> Result<Vector3, SpkError> {
-        let et = ((tdb.jd1() - J2000) + tdb.jd2()) * SECONDS_PER_DAY;
+        let et = et_of(tdb);
         let mut earth = self.bary(EARTH, et)?;
         if let Some(o) = observer {
             earth.position = crate::astrometry::add(&earth.position, &o.position);
             earth.velocity = crate::astrometry::add(&earth.velocity, &o.velocity);
         }
-        let eb = earth.position;
+        self.seen_from(target, et, corr, &earth, true)
+    }
+
+    /// The vector from an observer with barycentric state `obs` to a body,
+    /// au, with the given corrections. Deflection by the Sun is applied
+    /// only for an observer `near_earth`.
+    fn seen_from(
+        &self,
+        target: i32,
+        et: f64,
+        corr: Corrections,
+        obs: &BaryState,
+        near_earth: bool,
+    ) -> Result<Vector3, SpkError> {
+        let ob = obs.position;
 
         // 1. Light-time.
         let mut tau = 0.0;
         let mut tb = self.bary(target, et)?.position;
-        let mut p = sub(&tb, &eb);
+        let mut p = sub(&tb, &ob);
         if corr.light_time {
             for _ in 0..10 {
                 let new_tau = norm(&p) * AU_LIGHT_TIME_S;
                 let converged = (new_tau - tau).abs() < 1e-10;
                 tau = new_tau;
                 tb = self.bary(target, et - tau)?.position;
-                p = sub(&tb, &eb);
+                p = sub(&tb, &ob);
                 if converged {
                     break;
                 }
@@ -560,36 +634,69 @@ impl Ephemeris {
         if !(corr.deflection || corr.aberration) {
             return Ok(p);
         }
-        let sun = self.bary(SUN, et)?.position;
-        let (em, e) = unit(&sub(&eb, &sun));
+        // The observer's distance from the Sun, for the potential term of
+        // the aberration; seen from the Sun or the barycentre that term is
+        // left out (infinite distance).
+        let mut sun_distance = f64::INFINITY;
+        if near_earth {
+            let sun = self.bary(SUN, et)?.position;
+            let (em, e) = unit(&sub(&ob, &sun));
+            sun_distance = em;
 
-        // 2. Deflection by the Sun.
-        if corr.deflection && target != SUN {
-            let sun_then = if corr.light_time {
-                self.bary(SUN, et - tau)?.position
-            } else {
-                sun
-            };
-            let (_, q) = unit(&sub(&tb, &sun_then));
-            dir = deflection(1.0, &dir, &q, &e, em, 1e-6 / (em * em).max(1.0));
+            // 2. Deflection by the Sun.
+            if corr.deflection && target != SUN {
+                let sun_then = if corr.light_time {
+                    self.bary(SUN, et - tau)?.position
+                } else {
+                    sun
+                };
+                let (_, q) = unit(&sub(&tb, &sun_then));
+                dir = deflection(1.0, &dir, &q, &e, em, 1e-6 / (em * em).max(1.0));
+            }
         }
 
         // 3. Aberration.
         if corr.aberration {
-            dir = Self::aberrate(&dir, &earth.velocity, em);
+            dir = Self::aberrate(&dir, &obs.velocity, sun_distance);
         }
         Ok([dist * dir[0], dist * dir[1], dist * dir[2]])
     }
 
-    fn aberrate(dir: &Vector3, earth_velocity: &Vector3, sun_distance: f64) -> Vector3 {
+    fn aberrate(dir: &Vector3, velocity: &Vector3, sun_distance: f64) -> Vector3 {
         let k = AU_LIGHT_TIME_S / SECONDS_PER_DAY;
-        let v = [
-            earth_velocity[0] * k,
-            earth_velocity[1] * k,
-            earth_velocity[2] * k,
-        ];
+        let v = [velocity[0] * k, velocity[1] * k, velocity[2] * k];
         let bm1 = (1.0 - dot(&v, &v)).sqrt();
         aberration(dir, &v, sun_distance, bm1)
+    }
+
+    /// The vector from `center` to a body in the GCRS axes (au) at one
+    /// instant, with the given corrections.
+    fn vector_from(
+        &self,
+        target: i32,
+        at: Instant,
+        center: &Center,
+        corr: Corrections,
+    ) -> Result<Vector3, EphemerisError> {
+        let et = et_of(at.tdb);
+        Ok(match center {
+            Center::Geocentric => self.observed_vector(target, at.tdb, corr, None)?,
+            Center::Topocentric(observer) => {
+                let obs = self.observer_state(observer, at.tt)?.0;
+                self.observed_vector(target, at.tdb, corr, Some(&obs))?
+            }
+            Center::Heliocentric => {
+                let sun = self.bary(SUN, et)?;
+                self.seen_from(target, et, corr, &sun, false)?
+            }
+            Center::Barycentric => {
+                let ssb = BaryState {
+                    position: [0.0; 3],
+                    velocity: [0.0; 3],
+                };
+                self.seen_from(target, et, corr, &ssb, false)?
+            }
+        })
     }
 
     /// Geocentric GCRS vector of a star (unit vector) at one instant.
@@ -599,7 +706,7 @@ impl Ephemeris {
         tdb: JulianDate,
         corr: Corrections,
     ) -> Result<Vector3, SpkError> {
-        let et = ((tdb.jd1() - J2000) + tdb.jd2()) * SECONDS_PER_DAY;
+        let et = et_of(tdb);
         let earth = self.bary(EARTH, et)?;
         let years = ((tdb.jd1() - star.epoch_jd) + tdb.jd2()) / 365.25;
         let mut dir = star_direction(
@@ -639,7 +746,7 @@ impl Ephemeris {
         &self,
         t: Time,
         frame: Frame,
-        f: impl Fn(Instant) -> Result<Vector3, SpkError>,
+        f: impl Fn(Instant) -> Result<Vector3, EphemerisError>,
     ) -> Result<Position, EphemerisError> {
         self.sampled(t, |at| Ok(self.spherical(&f(at)?, at, frame)))
     }
@@ -675,7 +782,7 @@ impl Ephemeris {
     ///
     /// [`EphemerisError::Time`] if `t` cannot be converted to TT and TDB;
     /// [`EphemerisError::Kernel`] if the kernels do not cover the body at
-    /// that time.
+    /// that time; [`EphemerisError::InvalidInput`] for the Earth.
     pub fn position(
         &self,
         body: Body,
@@ -683,8 +790,7 @@ impl Ephemeris {
         corrections: Corrections,
         frame: Frame,
     ) -> Result<Position, EphemerisError> {
-        let target = body.naif_id(self.planet_center);
-        self.with_speeds(t, frame, |at| self.gcrs_vector(target, at.tdb, corrections))
+        self.position_from(body, t, &Center::Geocentric, corrections, frame)
     }
 
     /// The geocentric position of the body with NAIF ID `target`.
@@ -699,7 +805,63 @@ impl Ephemeris {
         corrections: Corrections,
         frame: Frame,
     ) -> Result<Position, EphemerisError> {
-        self.with_speeds(t, frame, |at| self.gcrs_vector(target, at.tdb, corrections))
+        self.naif_position_from(target, t, &Center::Geocentric, corrections, frame)
+    }
+
+    /// The position of `body` at `t` seen from `center`: geocentric,
+    /// topocentric, heliocentric or barycentric.
+    ///
+    /// The axes are the same for every centre (the GCRS and BCRS axes are
+    /// parallel), so every [`Frame`] applies; the frames of date use the
+    /// precession and nutation at `t`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Ephemeris::position`]; [`EphemerisError::InvalidInput`] for the
+    /// body at the centre (the Sun seen from the Sun, the Earth from the
+    /// Earth) or an invalid observer.
+    pub fn position_from(
+        &self,
+        body: Body,
+        t: Time,
+        center: &Center,
+        corrections: Corrections,
+        frame: Frame,
+    ) -> Result<Position, EphemerisError> {
+        let target = body.naif_id(self.planet_center);
+        self.naif_position_from(target, t, center, corrections, frame)
+    }
+
+    /// The position of the body with NAIF ID `target` seen from `center`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Ephemeris::position_from`].
+    pub fn naif_position_from(
+        &self,
+        target: i32,
+        t: Time,
+        center: &Center,
+        corrections: Corrections,
+        frame: Frame,
+    ) -> Result<Position, EphemerisError> {
+        let at_center = match center {
+            Center::Geocentric | Center::Topocentric(_) => target == EARTH,
+            Center::Heliocentric => target == SUN,
+            Center::Barycentric => target == SSB,
+        };
+        if at_center {
+            return Err(EphemerisError::InvalidInput(format!(
+                "NAIF body {target} is at the centre of a {} position",
+                center.name()
+            )));
+        }
+        if let Center::Topocentric(observer) = center {
+            observer.check()?;
+        }
+        self.with_speeds(t, frame, |at| {
+            self.vector_from(target, at, center, corrections)
+        })
     }
 
     /// The geocentric place of a star at `t`. Space motion and parallax are
@@ -722,8 +884,9 @@ impl Ephemeris {
         } else {
             f64::INFINITY
         };
-        let mut pos =
-            self.with_speeds(t, frame, |at| self.star_vector(star, at.tdb, corrections))?;
+        let mut pos = self.with_speeds(t, frame, |at| {
+            Ok(self.star_vector(star, at.tdb, corrections)?)
+        })?;
         pos.distance = distance;
         pos.distance_speed = 0.0;
         Ok(pos)
@@ -743,6 +906,48 @@ mod tests {
         assert!(Body::from_name("vulcan").is_err());
         for f in Frame::ALL {
             assert_eq!(Frame::from_name(f.name()).unwrap(), f);
+        }
+    }
+
+    #[test]
+    fn earth_and_j2000_names() {
+        assert_eq!(Body::from_name("Earth").unwrap(), Body::Earth);
+        assert!(!Body::ALL.contains(&Body::Earth));
+        assert_eq!(Body::Earth.naif_id(PlanetCenter::BodyCenter), 399);
+        for f in Frame::J2000 {
+            assert_eq!(Frame::from_name(f.name()).unwrap(), f);
+            assert!(!Frame::ALL.contains(&f));
+        }
+    }
+
+    #[test]
+    fn j2000_equator_is_the_frame_bias() {
+        // The ICRS frame bias (IERS Conventions 2010, §5.5.4): ξ0 =
+        // −16.617 mas, η0 = −6.819 mas, dα0 = −14.6 mas, to first order
+        // m = [[1, dα0, −ξ0], [−dα0, 1, −η0], [ξ0, η0, 1]]. The IAU 2006
+        // bias differs from dα0 by 0.18 mas, hence the tolerance.
+        let mas = DAS2R / 1000.0;
+        let (xi0, eta0, da0) = (-16.617 * mas, -6.819 * mas, -14.6 * mas);
+        let rb = [[1.0, da0, -xi0], [-da0, 1.0, -eta0], [xi0, eta0, 1.0]];
+        let nut = NutationModel::Iau2000A;
+        for jd in [2415020.5, 2460310.5] {
+            let m = Frame::MeanEquatorJ2000.matrix(JulianDate::from_jd(jd).unwrap(), nut);
+            for i in 0..3 {
+                for j in 0..3 {
+                    assert!((m[i][j] - rb[i][j]).abs() < 0.2 * mas, "{i} {j}");
+                }
+            }
+        }
+        // The J2000 ecliptic is that equator turned by the IAU 2006
+        // obliquity at J2000, 84381.406″.
+        let tt = JulianDate::from_jd(2400000.5).unwrap();
+        let mut m = Frame::MeanEquatorJ2000.matrix(tt, nut);
+        crate::earth::matrix::rx(84381.406 * DAS2R, &mut m);
+        let k = Frame::MeanEclipticJ2000.matrix(tt, nut);
+        for i in 0..3 {
+            for j in 0..3 {
+                assert!((m[i][j] - k[i][j]).abs() < 1e-15);
+            }
         }
     }
 

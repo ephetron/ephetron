@@ -22,7 +22,7 @@ open it by path.
 # let Some(path) = ephetron::doc_kernel() else { return Ok(()) };
 use std::sync::Arc;
 
-use ephetron::{Body, CalendarDate, Corrections, Ephemeris, Frame, Spk, TimeScales};
+use ephetron::{Body, CalendarDate, Center, Corrections, Ephemeris, Frame, Observer, Spk, TimeScales};
 
 let kernel = Arc::new(Spk::open(path)?);
 let eph = Ephemeris::new(vec![kernel], TimeScales::new());
@@ -34,6 +34,13 @@ assert!((mars.longitude.to_degrees() - 152.33008).abs() < 1e-5);
 // Right ascension and declination of date, without corrections.
 let geometric = eph.position(Body::Mars, t, Corrections::GEOMETRIC, Frame::TrueEquatorOfDate)?;
 assert!(geometric.latitude > 0.0);
+
+// Seen from the Sun, in the ecliptic of J2000.0; or from a place on the Earth.
+let earth = eph.position_from(Body::Earth, t, &Center::Heliocentric, Corrections::APPARENT, Frame::MeanEclipticJ2000)?;
+assert!((earth.longitude.to_degrees() - 270.0).abs() < 0.1);
+let greenwich = Observer { latitude: 51.4779_f64.to_radians(), longitude: -0.0015_f64.to_radians(), height: 46.0 };
+let moon = eph.position_from(Body::Moon, t, &Center::Topocentric(greenwich), Corrections::APPARENT, Frame::TrueEclipticOfDate)?;
+assert!(moon.distance < eph.position(Body::Moon, t, Corrections::APPARENT, Frame::TrueEclipticOfDate)?.distance);
 # Ok(())
 # }
 ```

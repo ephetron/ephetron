@@ -4,6 +4,24 @@ All notable changes. The Rust crate, the Python package and the npm package
 share one version number. A change to numeric output beyond the documented
 tolerance is listed with its size.
 
+## Unreleased (0.2)
+
+- Positions from other centres: topocentric (a place on the Earth, WGS 84,
+  with the diurnal aberration), heliocentric and barycentric.
+  `Ephemeris::position_from` with `Center` (Rust); `center=`, `latitude=`,
+  `longitude=`, `height=` in Python's `Ephemeris.position`; `center`,
+  `latitude`, `longitude`, `height` options in JavaScript. The Earth is a
+  body (`Body::Earth`, `"earth"`) for the heliocentric and barycentric
+  centres. Checked against JPL Horizons (fixture
+  `fixtures/horizons/positions/centers.json`): planets within 0.01 mas,
+  the Moon within 0.02 mas from the Sun and barycentre and 6 mas
+  topocentric (Horizons includes polar motion, which is left out here).
+- Frames: the mean equator and the mean ecliptic of J2000.0
+  (`"mean-equator-j2000"`, `"mean-ecliptic-j2000"`).
+- Geocentric results are unchanged. `Body::ALL`, `Frame::ALL` and Python's
+  `BodyName` keep their 0.1 members; the new names are accepted where they
+  apply (`Frame::J2000` lists the new frames).
+
 ## 0.1.1 (2026-12-11)
 
 First stable release, on crates.io, PyPI and npm with one version. (0.1.0

@@ -22,6 +22,7 @@ Every model is named, and `describe()` reports the ones in use:
 | Nutation | IAU 2000A with the IAU 2006 adjustments, or IAU 2000B. |
 | Sidereal time | Earth rotation angle (IAU 2000); GMST (IAU 2006); GAST as ERA minus the equation of the origins. |
 | Apparent place | Iterated light-time, gravitational deflection by the Sun, relativistic aberration, then frame bias, precession and nutation (*Explanatory Supplement*, 3rd ed., §7.2). |
+| Other centres | Topocentric: the place on WGS 84 turned by the apparent sidereal time (no polar motion), with the diurnal velocity in the aberration. Heliocentric and barycentric: light-time to the centre and aberration with its barycentric velocity; no deflection. |
 | Stars | Space motion and parallax from Hipparcos-style catalogue data, then deflection and aberration. Spica from the Hipparcos new reduction (van Leeuwen 2007). |
 | Lunar nodes and apogee | Mean elements of Simon et al. (1994); true node and osculating apogee from the osculating orbit of the geometric geocentric Moon. |
 | Houses | Intersections of the house circles with the ecliptic, from LAST and the true obliquity. |
@@ -39,6 +40,8 @@ suite in Rust, Python and JavaScript.
 | Planet ICRF positions | JPL Horizons; an independent `jplephem` + `pyerfa` computation | ≤ 0.01 mas; ≤ 1 µas |
 | Moon ICRF positions | JPL Horizons (DE441 vs our DE440s); independent computation | ≤ 6 mas; ≤ 20 µas |
 | Apparent declination | JPL Horizons | ≤ 1.5 mas |
+| Heliocentric and barycentric positions | JPL Horizons, geometric and with light-time and aberration | Planets ≤ 0.01 mas, Moon ≤ 0.02 mas |
+| Topocentric positions (two sites, 1980–2025) | JPL Horizons, light-time and aberration | Sun and planets ≤ 0.02 mas; Moon ≤ 6 mas (Horizons includes polar motion) |
 | Spica apparent place | ERFA's star pipeline | ≤ 1 µas |
 | Sidereal time, time scales | ERFA | to rounding |
 | TDB − UTC | JPL Horizons | ≤ 9.9 µs (Horizons' stated truncation) |

@@ -1,10 +1,9 @@
-"""Geocentric positions of the Sun, Moon and planets, and apparent places of
-stars.
+"""Positions of the Sun, Moon and planets, and apparent places of stars.
 
 An :class:`Ephemeris` reads JPL SPK kernels (by default DE440s, downloaded
-and verified on first use) and computes geocentric positions with explicit
-corrections and frames. Angles are radians; distances are au; speeds are
-per day.
+and verified on first use) and computes geocentric, topocentric,
+heliocentric and barycentric positions with explicit corrections and
+frames. Angles are radians; distances are au; speeds are per day.
 
 The apparent place is computed in documented steps: iterated light-time,
 gravitational deflection of light by the Sun, relativistic stellar
@@ -43,6 +42,7 @@ __all__ = [
     "AyanamsaSpec",
     "AyanamsaValue",
     "BodyName",
+    "CenterName",
     "Corrections",
     "CorrectionsName",
     "Ephemeris",
@@ -67,7 +67,10 @@ FrameName: TypeAlias = Literal[
     "true-equator-of-date",
     "mean-ecliptic-of-date",
     "true-ecliptic-of-date",
+    "mean-equator-j2000",
+    "mean-ecliptic-j2000",
 ]
+CenterName: TypeAlias = Literal["geocentric", "topocentric", "heliocentric", "barycentric"]
 CorrectionsName: TypeAlias = Literal["apparent", "astrometric", "geometric"]
 PlanetCenterName: TypeAlias = Literal["barycenter", "body"]
 LunarPointName: TypeAlias = Literal["mean-node", "true-node", "mean-apogee", "osculating-apogee"]
@@ -312,40 +315,75 @@ class Ephemeris:
     @overload
     def position(
         self,
-        body: BodyName,
+        body: BodyName | Literal["earth"],
         t: Time[float],
         *,
         frame: FrameName = ...,
         corrections: CorrectionsName | Corrections = ...,
+        center: CenterName = ...,
+        latitude: float | None = ...,
+        longitude: float | None = ...,
+        height: float = ...,
     ) -> Position[float]: ...
     @overload
     def position(
         self,
-        body: BodyName,
+        body: BodyName | Literal["earth"],
         t: Time[FloatArray],
         *,
         frame: FrameName = ...,
         corrections: CorrectionsName | Corrections = ...,
+        center: CenterName = ...,
+        latitude: npt.ArrayLike | None = ...,
+        longitude: npt.ArrayLike | None = ...,
+        height: npt.ArrayLike = ...,
     ) -> Position[FloatArray]: ...
     def position(
         self,
-        body: BodyName,
+        body: BodyName | Literal["earth"],
         t: Time[Any],
         *,
         frame: FrameName = "true-ecliptic-of-date",
         corrections: CorrectionsName | Corrections = "apparent",
+        center: CenterName = "geocentric",
+        latitude: npt.ArrayLike | None = None,
+        longitude: npt.ArrayLike | None = None,
+        height: npt.ArrayLike = 0.0,
     ) -> Position[Any]:
-        """The geocentric position of ``body`` at ``t`` (any time scale).
+        """The position of ``body`` at ``t`` (any time scale).
 
-        The default is the apparent position in the ecliptic and true
-        equinox of date. Raises :class:`~ephetron.KernelError` if the
-        kernels do not cover the body at that time.
+        The default is the apparent geocentric position in the ecliptic and
+        true equinox of date. ``center`` chooses where the body is seen
+        from: ``"geocentric"`` (default), ``"topocentric"`` (an observer at
+        geodetic ``latitude``, east ``longitude``, radians, and ``height``,
+        metres, WGS 84; arguments broadcast), ``"heliocentric"`` or
+        ``"barycentric"``. The corrections are those of an observer at the
+        centre; deflection by the Sun is applied only from the Earth.
+        ``"earth"`` is a body only for the heliocentric and barycentric
+        centres.
+
+        Raises :class:`~ephetron.KernelError` if the kernels do not cover the
+        body at that time.
         """
         c = Corrections.named(corrections)
-        shape, (a, b) = flatten(t.jd1, t.jd2)
-        out = self._core.position(
-            body, a, b, t.scale.value, c.light_time, c.deflection, c.aberration, frame
-        )
+        if center == "topocentric":
+            if latitude is None or longitude is None:
+                msg = "center='topocentric' needs latitude and longitude"
+                raise ValueError(msg)
+        elif latitude is not None or longitude is not None:
+            msg = "latitude and longitude are only for center='topocentric'"
+            raise ValueError(msg)
+        corr = (c.light_time, c.deflection, c.aberration)
+        if center == "geocentric":
+            shape, (a, b) = flatten(t.jd1, t.jd2)
+            out = self._core.position(body, a, b, t.scale.value, *corr, frame)
+        else:
+            lat = 0.0 if latitude is None else latitude
+            lon = 0.0 if longitude is None else longitude
+            shape, (a, b, la, lo, h) = flatten(t.jd1, t.jd2, lat, lon, height)
+            out = self._core.position_from(
+                body, a, b, t.scale.value, center, la, lo, h, *corr, frame
+            )
         return Position(*(shaped(x, shape) for x in out))
 
     @overload

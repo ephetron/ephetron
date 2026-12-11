@@ -12,7 +12,7 @@ use ephetron::ayanamsa::Ayanamsa;
 use ephetron::time::tdb::tdb_minus_tt;
 use ephetron::time::{Calendar, CalendarDate, DeltaTPolicy, JulianDate};
 use ephetron::{
-    Body, Corrections, Ephemeris, Frame, HouseSystem, LunarPoint, NutationModel, Observer,
+    Body, Center, Corrections, Ephemeris, Frame, HouseSystem, LunarPoint, NutationModel, Observer,
     RiseSetOptions, Scale, Spk, Star, Time, TimeScales,
 };
 
@@ -107,6 +107,52 @@ fn main() {
                     &tjson(&format!(
                         ",\"body\":\"{body}\",\"frame\":\"{}\",\"corrections\":\"{cname}\"",
                         frame.name()
+                    )),
+                    &position_results(&p),
+                );
+            }
+        }
+    }
+
+    // The other centres, and the J2000 frames.
+    let site = Observer {
+        latitude: 0.9,
+        longitude: -1.2,
+        height: 350.0,
+    };
+    let centers = [
+        ("geocentric", Center::Geocentric),
+        ("topocentric", Center::Topocentric(site)),
+        ("heliocentric", Center::Heliocentric),
+        ("barycentric", Center::Barycentric),
+    ];
+    for (name, center) in centers {
+        for body in Body::ALL.into_iter().chain([Body::Earth]) {
+            let at_center = match center {
+                Center::Heliocentric => body == Body::Sun,
+                Center::Barycentric => false,
+                _ => body == Body::Earth,
+            };
+            if at_center {
+                continue;
+            }
+            for frame in Frame::J2000.into_iter().chain([Frame::TrueEclipticOfDate]) {
+                let p: Vec<_> = times
+                    .iter()
+                    .map(|&t| {
+                        eph.position_from(body, t, &center, Corrections::APPARENT, frame)
+                            .unwrap()
+                    })
+                    .collect();
+                out.case(
+                    "positionFrom",
+                    &tjson(&format!(
+                        ",\"body\":\"{body}\",\"frame\":\"{}\",\"center\":\"{name}\",\
+                         \"latitude\":{},\"longitude\":{},\"height\":{}",
+                        frame.name(),
+                        site.latitude,
+                        site.longitude,
+                        site.height
                     )),
                     &position_results(&p),
                 );

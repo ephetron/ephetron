@@ -236,6 +236,28 @@ describe("kernels and ephemeris", { skip: needsKernel }, () => {
     assert.equal(many.longitude[0], eph.position("moon", t.constructor === Time ? eph.timeScales.utc(2024, 3, 20) : t).longitude);
   });
 
+  test("centers and J2000 frames", () => {
+    const eph = new Ephemeris(fullKernel());
+    const t = new Time(2451545.0, { scale: "tt" });
+    assert.throws(() => eph.position("moon", t, { center: "topocentric", latitude: 0.5 }), TypeError);
+    assert.throws(() => eph.position("moon", t, { latitude: 0.5, longitude: 0.1 }), TypeError);
+    assert.throws(() => eph.position("moon", t, { center: "selenocentric" }), RangeError);
+    assert.throws(() => eph.position("earth", t), RangeError);
+    assert.throws(() => eph.position("sun", t, { center: "heliocentric" }), RangeError);
+    const e = eph.position("earth", t, { center: "heliocentric", corrections: "geometric", frame: "icrf" });
+    const s = eph.position("sun", t, { corrections: "geometric", frame: "icrf" });
+    assert.ok(Math.abs(e.distance - s.distance) < 1e-15);
+    const topo = eph.position("moon", new Time(Float64Array.of(2451545.0, 2451545.25), { scale: "tt" }), {
+      center: "topocentric",
+      latitude: Float64Array.of(0, 0.9),
+      longitude: 0,
+    });
+    assert.equal(topo.longitude.length, 2);
+    const icrf = eph.position("mars", t, { frame: "icrf" });
+    const j2000 = eph.position("mars", t, { frame: "mean-equator-j2000" });
+    assert.ok(Math.abs(icrf.longitude - j2000.longitude) > 0 && Math.abs(icrf.longitude - j2000.longitude) < 1.5e-7);
+  });
+
   test("stars and lunar points", () => {
     const eph = new Ephemeris(fullKernel());
     const t = Time.fromCalendar(2024, 1, 1, { scale: "tt" });

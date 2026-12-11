@@ -59,6 +59,7 @@ module ephetron.ephemeris
     field mean: F
     field true_equinox: F
   names BodyName = 'sun' | 'moon' | 'mercury' | 'venus' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto'
+  names CenterName = 'geocentric' | 'topocentric' | 'heliocentric' | 'barycentric'
   class Corrections(object)
     field light_time: bool = True
     field deflection: bool = True
@@ -74,7 +75,7 @@ module ephetron.ephemeris
     def horizontal(self, body: 'BodyName', t: 'Time[Any]', *, latitude: 'npt.ArrayLike', longitude: 'npt.ArrayLike', height: 'npt.ArrayLike' = 0.0, corrections: 'CorrectionsName | Corrections' = 'apparent') -> 'Horizontal[Any]'
     def houses(self, t: 'Time[Any]', *, latitude: 'npt.ArrayLike', longitude: 'npt.ArrayLike', system: 'HouseSystemName') -> 'Houses[Any]'
     def lunar_point(self, point: 'LunarPointName', t: 'Time[Any]', *, frame: 'FrameName' = 'true-ecliptic-of-date') -> 'Position[Any]'
-    def position(self, body: 'BodyName', t: 'Time[Any]', *, frame: 'FrameName' = 'true-ecliptic-of-date', corrections: 'CorrectionsName | Corrections' = 'apparent') -> 'Position[Any]'
+    def position(self, body: "BodyName | Literal['earth']", t: 'Time[Any]', *, frame: 'FrameName' = 'true-ecliptic-of-date', corrections: 'CorrectionsName | Corrections' = 'apparent', center: 'CenterName' = 'geocentric', latitude: 'npt.ArrayLike | None' = None, longitude: 'npt.ArrayLike | None' = None, height: 'npt.ArrayLike' = 0.0) -> 'Position[Any]'
     def rise_transit_set(self, body: 'BodyName', start: 'Time[float]', *, latitude: 'float', longitude: 'float', height: 'float' = 0.0, limb: 'LimbName' = 'upper', refraction: 'Refraction | None' = Refraction(pressure_hpa=1010.0, temperature_c=10.0), horizon: 'float' = 0.0) -> 'RiseTransitSet'
     def sidereal_position(self, body: 'BodyName', t: 'Time[Any]', *, ayanamsa: 'AyanamsaSpec', corrections: 'CorrectionsName | Corrections' = 'apparent') -> 'Position[Any]'
     def star_position(self, star: 'Star', t: 'Time[Any]', *, frame: 'FrameName' = 'true-ecliptic-of-date', corrections: 'CorrectionsName | Corrections' = 'apparent') -> 'Position[Any]'
@@ -83,7 +84,7 @@ module ephetron.ephemeris
     field time: ModelReport
     field planet_center: str
     field apparent_place: str
-  names FrameName = 'icrf' | 'mean-equator-of-date' | 'true-equator-of-date' | 'mean-ecliptic-of-date' | 'true-ecliptic-of-date'
+  names FrameName = 'icrf' | 'mean-equator-of-date' | 'true-equator-of-date' | 'mean-ecliptic-of-date' | 'true-ecliptic-of-date' | 'mean-equator-j2000' | 'mean-ecliptic-j2000'
   value HIPPARCOS_EPOCH_JD: float
   class LinearAyanamsa(object)
     field zero_year: float
