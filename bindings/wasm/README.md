@@ -31,13 +31,19 @@ const eph = new Ephemeris(await readFile("de440s.bsp"));
 const t = eph.timeScales.utc(2024, 3, 20, 3, 6);
 
 const sun = eph.position("sun", t); // apparent, ecliptic and true equinox of date
-console.log(degrees(sun.longitude)); // 359.9997
+console.log(degrees(sun.longitude));
 
 const moon = eph.siderealPosition("moon", t, { ayanamsa: "lahiri" });
-console.log(degrees(moon.longitude)); // 99.6211
+console.log(degrees(moon.longitude));
 
 const houses = eph.houses(t, { latitude: radians(28.61), longitude: radians(77.21), system: "placidus" });
-console.log(degrees(houses.ascendant)); // 43.1836
+console.log(degrees(houses.ascendant));
+```
+
+```text
+359.9997
+99.6211
+43.1836
 ```
 
 Every function also takes `Float64Array`s of times and returns
@@ -50,7 +56,7 @@ WebAssembly module next to the package's JavaScript (bundlers such as Vite
 handle this). For the web, a subset of DE440s covering 1900–2100 is 22.1 MB;
 see [Smaller kernels](https://github.com/ephetron/ephetron/blob/main/docs/kernels.md#smaller-kernels).
 
-```js
+```js browser
 import { Ephemeris, init } from "ephetron";
 
 await init();

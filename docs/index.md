@@ -5,8 +5,10 @@ lunar nodes and apogees, ayanamsas, house cusps, and rising and setting
 times. It reads NASA JPL ephemerides (DE440s by default) and is validated
 against JPL Horizons and independent implementations of the IAU models.
 
-One Rust core does all the calculations; the Python package calls it. The
-Python guide is below; Rust users should read [the Rust guide](rust.md).
+One Rust core does all the calculations; the Python and JavaScript
+packages call it. The guide below uses Python; JavaScript users should
+start with [the JavaScript guide](javascript.md) and Rust users with
+[the Rust guide](rust.md).
 
 ## Guide
 
@@ -22,7 +24,8 @@ Python guide is below; Rust users should read [the Rust guide](rust.md).
 7. [Kernels](kernels.md): downloading, caching and working offline.
 8. [Models and accuracy](accuracy.md): what is computed and how it is
    checked.
-9. [Rust](rust.md): the core crate.
+9. [JavaScript](javascript.md): the npm package, in Node and browsers.
+10. [Rust](rust.md): the core crate.
 
 The scripts in [`bindings/python/examples`](../bindings/python/examples)
 show complete programs.
