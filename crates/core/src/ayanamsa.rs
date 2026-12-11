@@ -157,7 +157,8 @@ impl Ayanamsa {
     /// 291 at that constant rate gives 22°27′ in 1900, about 5′ above the
     /// Reader's own table (22°22′), while the varying precession rate gives
     /// 22°23′. The date in March is that of the New KP definition
-    /// ([`Ayanamsa::new_kp`]).
+    /// ([`Ayanamsa::new_kp`]). Some widely used KP software uses a value
+    /// about 72″ smaller; define your own ayanamsa to match it.
     #[must_use]
     pub fn krishnamurti() -> Self {
         Ayanamsa {

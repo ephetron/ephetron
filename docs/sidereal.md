@@ -78,6 +78,13 @@ Practitioners of the KP, Raman and Yukteshwar schools differ on their
 exact definitions by up to several arcminutes; if yours differs, define it
 yourself.
 
+For KP in particular: `"krishnamurti"` follows the definition in
+*Krishnamurti Padhdhati* (zero in 291, carried with precession). Some widely
+used KP software uses an ayanamsa about 72″ (1.2′) smaller, a constant
+offset from 1850 to 2150, so its sidereal longitudes are 72″ larger. That
+is enough to change a sub-sub-lord near a boundary. To match such software,
+define a `PrecessingAyanamsa` with its value.
+
 ## Your own ayanamsa
 
 Four kinds of definition, all angles in radians:

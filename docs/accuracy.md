@@ -32,7 +32,7 @@ The IAU routines are ported from ERFA (BSD-3 licence), not SOFA.
 ## Validation
 
 Reference values are committed to the repository and checked by the test
-suite in Rust and Python.
+suite in Rust, Python and JavaScript.
 
 | Quantity | Checked against | Agreement |
 |----------|-----------------|-----------|
@@ -43,6 +43,7 @@ suite in Rust and Python.
 | Sidereal time, time scales | ERFA | to rounding |
 | TDB − UTC | JPL Horizons | ≤ 9.9 µs (Horizons' stated truncation) |
 | House cusps | Classical spherical-trigonometry formulas | ≤ 1e-12 rad, ±60° latitude |
+| House cusps (all languages) | Regression fixture `fixtures/regression/houses.csv`, ±75° latitude | ≤ 1e-12 rad |
 | Rise and set | JPL Horizons altitude at our event times | ≤ 0.35″ altitude, ≤ 0.06 s |
 | Equation of time | Meeus, *Astronomical Algorithms*, example 28.a | ≤ 0.5 s |
 
