@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes. The Rust crate and the Python package share one version
+number. A change to numeric output beyond the documented tolerance is listed
+with its size.
+
+## 0.1.0-alpha.1 (Python `0.1.0a1`)
+
+First preview release. The 0.1 API is frozen (additions only within 0.1.x);
+reference values for the KP ayanamsas and textbook house examples are still
+being checked, so numbers may change before 0.1.0.
+
+- Time scales UTC, TAI, TT, TDB, UT1 with the leap-second table; ΔT from a
+  named, versioned model; Julian and Gregorian calendars; Earth rotation
+  angle, GMST and GAST (IAU 2006/2000A).
+- JPL SPK kernel reader; DE440s downloaded on first use and checked against
+  a pinned SHA-256 (Python).
+- Apparent, astrometric and geometric positions of the Sun, Moon and
+  Mercury–Pluto in ecliptic and equatorial frames of date and the ICRF, with
+  daily speeds; Spica's apparent place. Within 0.01″ of JPL Horizons.
+- Mean and true lunar nodes; mean and osculating lunar apogee.
+- Ayanamsas: Lahiri (23°15′00.658″ from the true equinox on 1956-03-21),
+  Krishnamurti, New KP, Raman, Fagan-Bradley, Yukteshwar, True Chitra, and
+  user definitions (precessing, linear, quadratic, star, or a Python callable).
+- Houses: Placidus, Koch, Porphyry, Regiomontanus, Campanus, Equal, Whole
+  sign; Ascendant, Midheaven, ARMC, Vertex.
+- Rise, set and meridian transits with limb, refraction and horizon options;
+  topocentric altitude and azimuth; the equation of time.

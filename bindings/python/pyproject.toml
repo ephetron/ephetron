@@ -12,7 +12,7 @@ dependencies = ["numpy>=1.24", "truststore>=0.10"]
 dynamic = ["version"]
 keywords = ["ephemeris", "astronomy", "astrology", "jpl", "spk"]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
     "Programming Language :: Python :: 3",
@@ -23,6 +23,8 @@ classifiers = [
 
 [project.urls]
 Repository = "https://github.com/ephetron/ephetron"
+Documentation = "https://github.com/ephetron/ephetron/blob/main/docs/index.md"
+Changelog = "https://github.com/ephetron/ephetron/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = [
