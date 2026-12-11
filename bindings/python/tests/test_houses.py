@@ -11,6 +11,7 @@ sidereal times (Koch).
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 
 import erfa
 import numpy as np
@@ -202,3 +203,26 @@ def test_ephemeris_houses_use_apparent_sidereal_time(de440s: Path) -> None:
     assert abs(wrap(h.armc - armc)) <= 1e-15
     with pytest.raises(HouseError):
         eph.houses(t, latitude=np.radians(80.0), longitude=lon, system="koch")
+
+
+FIXTURE = Path(__file__).resolve().parents[3] / "fixtures" / "regression" / "houses.csv"
+
+
+def test_regression_fixture() -> None:
+    """The shared house regression fixture (tools/build_house_fixtures.py),
+    also read by the Rust and JavaScript tests."""
+    lines = [x for x in FIXTURE.read_text().splitlines() if not x.startswith("#")]
+    header, rows = lines[0].split(","), [x.split(",") for x in lines[1:]]
+    assert len(header) == 20 and len(rows) == 672
+    for f in rows:
+        system, status = cast(HouseSystemName, f[0]), f[4]
+        armc, lat, eps = (float(x) for x in f[1:4])
+        if status == "polar":
+            with pytest.raises(HouseError):
+                houses(armc, lat, eps, system=system)
+            continue
+        assert status == "ok"
+        h = houses(armc, lat, eps, system=system)
+        ours = [*h.cusps, h.ascendant, h.midheaven, h.vertex]
+        for a, b in zip(ours, f[5:], strict=True):
+            assert abs(wrap(a - float(b))) <= TOL, f

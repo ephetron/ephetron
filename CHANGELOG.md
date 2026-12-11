@@ -22,6 +22,14 @@ is skipped: that version number cannot be used on PyPI.)
   Checked in CI against the Horizons fixtures with DE440s and with the web
   subset, and against the native core (most values bit-identical; tolerances
   in docs/accuracy.md). See docs/javascript.md.
+- Houses: a regression fixture (`fixtures/regression/houses.csv`, every
+  system on a grid of sidereal times and latitudes up to ±75°) checked by
+  the Rust, Python and JavaScript tests. House results are unchanged from
+  0.1.0-alpha.1.
+- Docs: the KP ayanamsa in `"krishnamurti"` is the *Krishnamurti
+  Padhdhati* definition; docs/sidereal.md notes that some KP software uses
+  a value about 72″ smaller, and how to match it. Ayanamsa values are
+  unchanged from 0.1.0-alpha.1.
 
 ## 0.1.0-alpha.1 (Python `0.1.0a1`)
 
