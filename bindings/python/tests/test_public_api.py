@@ -1,9 +1,9 @@
-"""The public Python API is frozen for 0.1: this test fails on any change.
+"""The public Python API is frozen for 0.2: this test fails on any change.
 
 ``tests/python_api.txt`` lists every public name of every public module,
 with signatures, dataclass fields, enum members and the values of the
 ``Literal`` name types. After an intended change (additions are fine within
-0.1; removals and renames are not), regenerate it with
+0.2; removals and renames are not), regenerate it with
 
     EPHETRON_UPDATE_API=1 uv run pytest tests/test_public_api.py
 

@@ -7,7 +7,7 @@ runs as a test.
 
 ```toml
 [dependencies]
-ephetron = "0.1"
+ephetron = "0.2"
 ```
 
 The crate does not download kernels. Fetch `de440s.bsp` from

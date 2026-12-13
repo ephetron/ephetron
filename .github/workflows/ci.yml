@@ -86,7 +86,7 @@ jobs:
           cargo build -p ephetron --target wasm32-unknown-unknown --release
       - name: Public API unchanged (additions only)
         if: runner.os == 'Linux'
-        # The 0.1 API is frozen: compares with the latest version on
+        # The 0.2 API is frozen: compares with the latest version on
         # crates.io and fails on anything that would break a caller (removed
         # or renamed items, changed signatures). Additions pass. For a
         # deliberate break, bump the minor version and change this to major.

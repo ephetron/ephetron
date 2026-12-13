@@ -21,7 +21,7 @@ JPL ephemerides and validated against JPL Horizons.
 [playground](https://ephetron.org/playground/) that draws charts in your
 browser, and the [ayanamsa catalogue](https://ephetron.org/ayanamsa/).
 
-**Status:** stable. The 0.1 API is frozen: 0.1.x releases add to it and
+**Status:** stable. The 0.2 API is frozen: 0.2.x releases add to it and
 never break it.
 
 ## Install
