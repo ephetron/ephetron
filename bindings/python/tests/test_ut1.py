@@ -182,7 +182,7 @@ DELTA_T_FIXTURE = Path(__file__).resolve().parents[3] / "fixtures" / "delta_t" /
 def test_builtin_matches_measured_delta_t() -> None:
     """The shared measured-ΔT fixture (tools/build_delta_t.py), also read by
     the Rust and JavaScript tests: IERS EOP 20 C04 every 30 days from 1962
-    (within 5 ms) and the USNO half-yearly values 1955.0-1961.5 (0.02 s)."""
+    (within 2 ms) and the USNO half-yearly values 1955.0-1961.5 (0.02 s)."""
     lines = [x for x in DELTA_T_FIXTURE.read_text().splitlines() if not x.startswith("#")]
     assert lines[0] == "source,date,mjd_tt,delta_t,tolerance"
     rows = [x.split(",") for x in lines[1:]]

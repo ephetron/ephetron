@@ -1,6 +1,6 @@
 //! The measured-ΔT fixture (`fixtures/delta_t/measured.csv`, written by
 //! `tools/build_delta_t.py`): the built-in ΔT against IERS EOP 20 C04
-//! (every 30 days from 1962, within 5 ms) and the USNO half-yearly values
+//! (every 30 days from 1962, within 2 ms) and the USNO half-yearly values
 //! (1955.0 to 1961.5, within 0.02 s). The Python and JavaScript tests read
 //! the same file.
 //!

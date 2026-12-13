@@ -18,6 +18,7 @@ coefficients are evaluated and resampled; values from 1955 onwards come
 instead from measurements: the US Naval Observatory's historic ΔT values
 (historic_deltat.data, a work of the US Government) for 1955 to 1962; the
 IERS EOP 20 C04 series of the IERS Earth Orientation Centre, Paris
-Observatory (https://hpiers.obspm.fr/eoppc/eop/eopc04/), for 1962 to
-1973; and the IERS Rapid Service/Prediction Centre at the US Naval
-Observatory (finals2000A, a work of the US Government) from 1973.
+Observatory (https://hpiers.obspm.fr/eoppc/eop/eopc04/), from 1962 to its
+latest value; and the IERS Rapid Service/Prediction Centre at the US Naval
+Observatory (finals2000A, a work of the US Government) for the latest
+observations and the predictions after that.

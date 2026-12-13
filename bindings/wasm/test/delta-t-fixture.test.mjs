@@ -1,7 +1,7 @@
 // The shared measured-ΔT fixture (fixtures/delta_t/measured.csv, written by
 // tools/build_delta_t.py), with the same tolerances as
 // crates/core/tests/delta_t_fixture.rs and bindings/python/tests/test_ut1.py:
-// IERS EOP 20 C04 every 30 days from 1962 (5 ms), USNO 1955.0–1961.5 (0.02 s).
+// IERS EOP 20 C04 every 30 days from 1962 (2 ms), USNO 1955.0–1961.5 (0.02 s).
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

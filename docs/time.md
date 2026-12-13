@@ -121,10 +121,10 @@ needed.
 
 UT1 comes from ΔT = TT − UT1. The built-in model uses measurements from
 1955 (half-yearly USNO values to 1962, the daily IERS EOP 20 C04 series to
-1973, USNO observations and predictions after that), the reconstruction of
-Stephenson, Morrison and Hohenkerk (2016) with its 2020 addendum from −720
-(blended into the measurements over 1954–1955), and documented
-extrapolations outside. Each value says how it was obtained:
+its latest value, USNO's latest observations and predictions after that),
+the reconstruction of Stephenson, Morrison and Hohenkerk (2016) with its
+2020 addendum from −720 (blended into the measurements over 1954–1955), and
+documented extrapolations outside. Each value says how it was obtained:
 
 ```pycon
 >>> dt = ts.delta_t(ts.utc(2024, 1, 1))

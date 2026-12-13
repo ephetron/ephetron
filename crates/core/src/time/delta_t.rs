@@ -3,12 +3,14 @@
 //! The built-in model ([`DeltaTModel::Builtin`]) joins these sources:
 //!
 //! 1. **From 1962-01-01**: measured UT1 − UTC, sampled every 5 days and
-//!    interpolated with 4-point Lagrange polynomials (within 0.85 ms of the
-//!    daily values). Until 1973-01-01 from the IERS EOP 20 C04 series
-//!    (IERS Earth Orientation Centre, Paris Observatory); from 1973-01-02
-//!    from the IERS Rapid Service/Prediction Centre at the US Naval
-//!    Observatory (`finals2000A.all`, public domain), which agrees with C04
-//!    within 1 ms at the join. Values up to the last observation are
+//!    interpolated with 4-point Lagrange polynomials (within 1.6 ms of the
+//!    daily values; 0.85 ms outside a few days of 1983–1989). To the last
+//!    day of the IERS EOP 20 C04 series (IERS Earth Orientation Centre,
+//!    Paris Observatory), about a month before the table was built, from
+//!    C04; after it from the IERS Rapid Service/Prediction Centre at the US
+//!    Naval Observatory (`finals2000A.all`, public domain): its latest
+//!    observations, then its predictions. The two agree within 1 ms at the
+//!    join (checked when the table is built). Values up to the last observation are
 //!    [`DeltaTRegime::Observed`]; USNO's predictions, about a year ahead,
 //!    are [`DeltaTRegime::Predicted`].
 //! 2. **1955.0 to 1962-01-01**: the half-yearly values of the US Naval
@@ -50,8 +52,8 @@ use std::sync::Arc;
 
 use super::TimeError;
 use super::delta_t_data::{
-    CONTINUATION_SLOPE, HALF_YEARLY, HALF_YEARLY_OBSERVED_FROM, LAST_OBSERVED_MJD, SAMPLES, SPLINE,
-    VERSION,
+    C04_LAST_MJD, CONTINUATION_SLOPE, HALF_YEARLY, HALF_YEARLY_OBSERVED_FROM, LAST_OBSERVED_MJD,
+    SAMPLES, SPLINE, VERSION,
 };
 use super::julian::{J2000, JulianDate, MJD_ZERO, SECONDS_PER_DAY};
 
@@ -195,7 +197,7 @@ impl DeltaTModel {
                 let (last_mjd, _) = SAMPLES[SAMPLES.len() - 1];
                 format!(
                     "{} (USNO finals2000A observed to MJD {LAST_OBSERVED_MJD}, predicted to MJD \
-                     {last_mjd}; IERS EOP 20 C04 1962 to 1973; USNO historic values 1955 to \
+                     {last_mjd}; IERS EOP 20 C04 1962 to MJD {C04_LAST_MJD}; USNO historic values 1955 to \
                      1962; Morrison et al. 2021 spline -720 to 1955, blended into the USNO \
                      values over 1954 to 1955; Stephenson et al. 2016 parabola before -720; \
                      quadratic continuation after the predictions)",
@@ -554,7 +556,7 @@ mod tests {
         assert_eq!(at(2100.0).regime, DeltaTRegime::Extrapolated);
 
         // No jumps at the joins: −720, the blend's ends (1954.0, 1955.0),
-        // 1962-01-01, 1973-01-02 (C04 to finals2000A, inside the samples),
+        // 1962-01-01, the end of C04 (to finals2000A, inside the samples),
         // the last sample.
         let n = SAMPLES.len();
         let epoch = |x: f64| julian_epoch(JulianDate::new(MJD_ZERO, x).unwrap());
@@ -563,7 +565,7 @@ mod tests {
             epoch(sample_tt(&HALF_YEARLY, 0)),
             epoch(sample_tt(&HALF_YEARLY, HALF_YEARLY_OBSERVED_FROM)),
             epoch(sample_tt(&SAMPLES, 0)),
-            epoch(41684.0),
+            epoch(C04_LAST_MJD + 1.0),
             epoch(sample_tt(&SAMPLES, n - 1)),
         ];
         for y in joins {

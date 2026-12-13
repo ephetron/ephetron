@@ -28,15 +28,19 @@ The table joins them:
   1962.0 value differs from C04 by a few ms, within their mutual spread).
   The core blends from the spline to these values over 1954.0 - 1955.0 and
   uses them alone from 1955.0.
-- 1962-01-01 - 1973-01-01: C04; from 1973-01-02: finals2000A (they agree
-  to < 1 ms at the join). ΔT = 32.184 s + (TAI - UTC) - (UT1 - UTC),
-  computed in decimal so the table keeps the published digits (before
-  1972 TAI - UTC follows the rate formulas, exact to 1e-7 s). Every fifth
-  day is kept; 4-point Lagrange interpolation of this sampling reproduces
-  the daily values within 0.85 ms (checked by this script).
+- 1962-01-01 to the last day of C04 (about a month before retrieval): C04.
+  After it: finals2000A, its latest observations and then its predictions.
+  C04 is the reference series; finals2000A differs from it by up to 6 ms
+  in 1973 - 1975, but < 1 ms at the recent join, which is asserted.
+  ΔT = 32.184 s + (TAI - UTC) - (UT1 - UTC), computed in decimal so the
+  table keeps the published digits (before 1972 TAI - UTC follows the rate
+  formulas, exact to 1e-7 s). Every fifth day is kept; 4-point Lagrange
+  interpolation of this sampling reproduces the daily values within
+  1.6 ms (checked by this script): within 0.85 ms except on a few days of
+  1983 - 1989, where C04 varies more sharply from day to day.
 
 The fixture holds the measured values the tests compare against: C04
-every 30 days (tolerance 5 ms) and USNO 1955.0 - 1961.5 (tolerance 0.02 s).
+every 30 days (tolerance 2 ms) and USNO 1955.0 - 1961.5 (tolerance 0.02 s).
 
 Usage:
     python tools/build_delta_t.py finals2000A.all Table-S15.2020.txt \\
@@ -67,11 +71,11 @@ HISTORIC_FIRST_YEAR = Decimal("1954.0")  # start of the blend
 HISTORIC_OBSERVED_YEAR = Decimal("1955.0")  # measured from here
 HISTORIC_LAST_YEAR = Decimal("1961.5")
 SLOPE_YEARS = 10.0
-MAX_SAMPLING_ERROR_S = 0.85e-3
-MAX_JOIN_S = 5e-3  # C04 vs finals2000A at 1973-01-02
+MAX_SAMPLING_ERROR_S = 1.6e-3
+MAX_JOIN_S = 1e-3  # C04 vs finals2000A on the last day of C04
 MAX_USNO_C04_1962_S = 0.01  # USNO vs C04 at 1962.0; replaced by C04
 FIXTURE_C04_STEP_DAYS = 30
-FIXTURE_C04_TOL = "0.005"
+FIXTURE_C04_TOL = "0.002"
 FIXTURE_USNO_TOL = "0.02"
 
 
@@ -186,7 +190,7 @@ def main() -> None:
     finals, s15, c04, historic = (Path(a) for a in sys.argv[1:5])
     retrieved = sys.argv[5]
 
-    # Daily ΔT from 1962-01-01: C04 until 1973-01-01, finals2000A after.
+    # Daily ΔT from 1962-01-01: C04 to its last day, finals2000A after.
     f_mjds, f_dut1s, flags = read_finals(finals)
     c_mjds, c_dut1s = read_c04(c04)
     c04_dt = {
@@ -197,12 +201,18 @@ def main() -> None:
         Decimal("32.184") + tai_minus_utc(m) - Decimal(u)
         for m, u in zip(f_mjds, f_dut1s, strict=True)
     ]
-    join_step = float(finals_dt[0] - c04_dt[FINALS_FIRST_MJD])
-    if abs(join_step) > MAX_JOIN_S:
-        raise SystemExit(f"C04 and finals2000A differ by {join_step * 1e3:.3f} ms at 1973-01-02")
-    mjds = [m for m in c_mjds if m < FINALS_FIRST_MJD] + f_mjds
-    dts = [c04_dt[m] for m in c_mjds if m < FINALS_FIRST_MJD] + finals_dt
+    c04_last = c_mjds[-1]
     last_observed = max(m for m, f in zip(f_mjds, flags, strict=True) if f == "I")
+    if not FINALS_FIRST_MJD <= c04_last < last_observed:
+        raise SystemExit("eopc04 must end inside the observed part of finals2000A")
+    join_step = float(finals_dt[c04_last - FINALS_FIRST_MJD] - c04_dt[c04_last])
+    if abs(join_step) > MAX_JOIN_S:
+        raise SystemExit(
+            f"C04 and finals2000A differ by {join_step * 1e3:.3f} ms at {mjd_date(c04_last)}"
+        )
+    tail = c04_last + 1 - FINALS_FIRST_MJD
+    mjds = c_mjds + f_mjds[tail:]
+    dts = [c04_dt[m] for m in c_mjds] + finals_dt[tail:]
 
     # Check the sampling against every daily value (abscissa: TT, in MJD).
     mjd_all = np.array(mjds, dtype=float)
@@ -255,6 +265,10 @@ def main() -> None:
         "",
         "/// MJD (UTC) of the last observed UT1 value; later samples are predictions.",
         f"pub(super) const LAST_OBSERVED_MJD: f64 = {last_observed}.0;",
+        "",
+        "/// MJD (UTC) of the last IERS EOP 20 C04 value; later samples are",
+        "/// from finals2000A.",
+        f"pub(super) const C04_LAST_MJD: f64 = {c04_last}.0;",
         "",
         "/// Slope of ΔT over the last ten years of samples, s per Julian year.",
         f"pub(super) const CONTINUATION_SLOPE: f64 = {slope!r};",
@@ -309,7 +323,8 @@ def main() -> None:
         f"wrote {OUT.relative_to(ROOT)}: {len(half_yearly)} half-yearly values, "
         f"{len(sampled)} samples, last observed MJD {last_observed} ({version}), "
         f"sampling error {err * 1e3:.3f} ms, slope {slope:.4f} s/yr; "
-        f"C04 - finals at 1973-01-02 {-join_step * 1e3:.3f} ms; "
+        f"C04 to finals2000A after {mjd_date(c04_last)}; "
+        f"C04 - finals there {-join_step * 1e3:.3f} ms; "
         f"USNO - C04 at 1962.0 {float(usno_1962 - c04_1962) * 1e3:.1f} ms"
     )
     print(f"wrote {FIXTURE.relative_to(ROOT)}: {len(fixture) - 5} rows")
