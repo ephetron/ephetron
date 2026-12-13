@@ -79,7 +79,7 @@ class TimeScales:
         delta_t_model: str = "builtin",
         delta_t_constant: float | None = None,
         delta_t_table: tuple[list[float], list[float], str] | None = None,
-        delta_t_extrapolation: bool = False,
+        delta_t_extrapolation: bool = True,
         dut1: float | None = None,
         eop_table: tuple[list[float], list[float], str] | None = None,
         nutation: str = "iau2000a",

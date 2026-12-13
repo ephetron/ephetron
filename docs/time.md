@@ -60,24 +60,30 @@ CalendarDateTime(year=2016, month=12, day=31, hour=23, minute=59, second=60.5)
 0.5
 ```
 
-UTC is undefined before 1960, and the leap-second table expires (IERS
-publishes when it does). Both raise `UtcRangeError` rather than guess:
+UTC is undefined before 1960 and raises `UtcRangeError`:
 
 ```pycon
 >>> ts.utc(1955, 6, 1)
 Traceback (most recent call last):
   ...
 ephetron.UtcRangeError: UTC is not defined before 1960-01-01 (requested 1955-06-01); use UT1 or TT for earlier dates
->>> ts.describe().leap_seconds
-'IERS Leap_Second.dat, Bulletin C 72 (July 2026); expires 2027-06-28'
 ```
 
-To use UTC beyond the expiry, opt in to assuming that no new leap seconds
-are added, or load a newer `Leap_Second.dat`:
+The leap-second table expires (IERS publishes when it does). For later
+UTC dates, such as future charts, the default assumes that no new leap
+seconds are added (CGPM Resolution 4 of 2022 plans to stop them by 2035).
+Load a newer `Leap_Second.dat` to stay current, or ask for an error
+instead:
 
 ```pycon
->>> TimeScales(utc_beyond_table="assume_no_new_leap_seconds").utc(2030, 1, 1)
+>>> ts.describe().leap_seconds
+'IERS Leap_Second.dat, Bulletin C 72 (July 2026); expires 2027-06-28'
+>>> ts.utc(2030, 1, 1)
 Time(jd1=2462502.5, jd2=0.0, scale='utc')
+>>> TimeScales(utc_beyond_table="error").utc(2030, 1, 1)
+Traceback (most recent call last):
+  ...
+ephetron.UtcRangeError: UTC 2030-01-01 is on or after the leap-second table's expiry 2027-06-28 (IERS Leap_Second.dat, Bulletin C 72 (July 2026)); load a newer table, or opt in to assuming no new leap seconds
 ```
 
 **Civil times before 1960** (for example historical birth times kept in
@@ -119,10 +125,15 @@ needed.
 
 ## ΔT and UT1
 
-UT1 comes from ΔT = TT − UT1. The built-in model uses USNO observations
-and predictions from 1973, the reconstruction of Stephenson, Morrison and
-Hohenkerk (2016) with its 2020 addendum from −720, and documented
-extrapolations outside. Each value says how it was obtained:
+UT1 comes from ΔT = TT − UT1. The built-in model uses measurements from
+1955 (half-yearly USNO values to 1962, the daily IERS EOP 20 C04 series to
+its latest value, USNO's latest observations and predictions after that),
+the reconstruction of Stephenson, Morrison and Hohenkerk (2016) with its
+2020 addendum from −720 (blended into the measurements over 1954–1955), and
+documented extrapolations outside. The C04 series is described by Bizouard
+et al. (2019), *J. Geod.* 93, 621–633
+([doi:10.1007/s00190-018-1186-3](https://doi.org/10.1007/s00190-018-1186-3)).
+Each value says how it was obtained:
 
 ```pycon
 >>> dt = ts.delta_t(ts.utc(2024, 1, 1))
@@ -133,18 +144,22 @@ extrapolations outside. Each value says how it was obtained:
 (18.4, 'reconstructed')
 ```
 
-Extrapolated values (before −720, or after USNO's predictions) raise unless
-you allow them:
+Before −720 and after USNO's predictions (about a year past the table's
+build) ΔT is extrapolated. Future charts need it, so it is used by default
+and labelled `extrapolated`; no one can measure future ΔT, and the guess
+may be off by a few seconds within a decade and tens of seconds within a
+century (1 s of ΔT moves the Moon by about 0.5″ and the Ascendant by about
+15″). Ask for an error instead with `delta_t_extrapolation=False`:
 
 ```pycon
 >>> far = Time.from_calendar(2100, 1, 1, scale="tt")
->>> ts.delta_t(far)
-Traceback (most recent call last):
-  ...
-ephetron.DeltaTRangeError: ΔT for year 2099.999 would be extrapolated beyond the data of model ephetron-2026-12; opt in to ΔT extrapolation, or supply UT1 - UTC or a ΔT value
->>> dt = TimeScales(delta_t_extrapolation=True).delta_t(far)
+>>> dt = ts.delta_t(far)
 >>> round(dt.seconds), dt.regime
 (86, 'extrapolated')
+>>> TimeScales(delta_t_extrapolation=False).delta_t(far)
+Traceback (most recent call last):
+  ...
+ephetron.DeltaTRangeError: ΔT for year 2099.999 would be extrapolated beyond the data of model ephetron-2026-12-10; opt in to ΔT extrapolation, or supply UT1 - UTC or a ΔT value
 ```
 
 Other choices: `TimeScales(delta_t="espenak-meeus-2006")`, a constant
@@ -158,7 +173,7 @@ Other choices: `TimeScales(delta_t="espenak-meeus-2006")`, a constant
 >>> round(math.degrees(ts.gmst(t)), 6)
 100.152652
 >>> round(math.degrees(ts.gast(t)), 6)
-100.151286
+100.151287
 ```
 
 The local sidereal time is the Greenwich value plus the east longitude.

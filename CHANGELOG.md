@@ -6,6 +6,17 @@ tolerance is listed with its size.
 
 ## Unreleased (0.2)
 
+- **Changed defaults, so future dates work out of the box.** Extrapolated
+  ΔT (after USNO's predictions, about a year past the table's build, and
+  before −720) is now used by default and reported with regime
+  `extrapolated`; UTC after the leap-second table's expiry now assumes no
+  new leap seconds. Both used to raise. The strict behaviour stays
+  available: `delta_t_extrapolation=False` and `utc_beyond_table="error"`
+  (Python), `deltaTExtrapolation: false` and `utcBeyondTable: "error"`
+  (JavaScript), `DeltaTPolicy::Strict` and `UtcPolicy::Strict` (Rust; the
+  `Default` of both enums changed). No value changes; calls that raised
+  now return.
+
 - Positions from other centres: topocentric (a place on the Earth, WGS 84,
   with the diurnal aberration), heliocentric and barycentric.
   `Ephemeris::position_from` with `Center` (Rust); `center=`, `latitude=`,
@@ -18,9 +29,26 @@ tolerance is listed with its size.
   topocentric (Horizons includes polar motion, which is left out here).
 - Frames: the mean equator and the mean ecliptic of J2000.0
   (`"mean-equator-j2000"`, `"mean-ecliptic-j2000"`).
-- Geocentric results are unchanged. `Body::ALL`, `Frame::ALL` and Python's
-  `BodyName` keep their 0.1 members; the new names are accepted where they
-  apply (`Frame::J2000` lists the new frames).
+- Geocentric results are unchanged by the new centres. `Body::ALL`,
+  `Frame::ALL` and Python's `BodyName` keep their 0.1 members; the new
+  names are accepted where they apply (`Frame::J2000` lists the new
+  frames).
+- ΔT is measured from 1955 instead of 1973 (built-in model
+  `ephetron-2026-12-10`; the model name now carries the date of the last
+  observed value). 1955.0–1962: the US Naval Observatory's half-yearly
+  values; from 1962: the daily IERS EOP 20 C04 series, to its latest value
+  (USNO's `finals2000A` now supplies only the weeks after it and the
+  predictions); the Morrison et al.
+  (2021) spline ends at 1955.0, blended into the measurements over
+  1954.0–1955.0. Numeric change: ΔT rises by up to 0.68 s over 1954–1972
+  (it was always low there), which moves the Moon by up to 0.37″ and the
+  planets by less for instants given in UT1 or UTC; the 0.22 s ramp over
+  1972 that joined the spline to the 1973 data is gone. ΔT for 1955–1972
+  is now reported as `observed`. After 1973 ΔT moves by up to 6 ms
+  (1973–1990, where USNO's series differs from C04; < 1 ms after). The
+  documented sampling error is now 1.6 ms (it was 0.85 ms; C04 varies more
+  sharply on a few days of 1983–1989). Nothing changes before 1954. Checked against a new
+  fixture of measured values, `fixtures/delta_t/measured.csv`.
 
 ## 0.1.1 (2026-12-11)
 

@@ -206,7 +206,7 @@ impl PyTimeScales {
         delta_t_model="builtin",
         delta_t_constant=None,
         delta_t_table=None,
-        delta_t_extrapolation=false,
+        delta_t_extrapolation=true,
         dut1=None,
         eop_table=None,
         nutation="iau2000a",

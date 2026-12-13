@@ -30,10 +30,11 @@ pub const UTC_START_MJD: i64 = 36_934;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum UtcPolicy {
     /// Raise [`TimeError::UtcBeyondTable`].
-    #[default]
     Strict,
-    /// Assume no leap seconds after the last one in the table. (CGPM
-    /// Resolution 4 of 2022 plans to stop inserting leap seconds by 2035.)
+    /// Assume no leap seconds after the last one in the table (the
+    /// default). (CGPM Resolution 4 of 2022 plans to stop inserting leap
+    /// seconds by 2035.)
+    #[default]
     AssumeNoNewLeapSeconds,
 }
 

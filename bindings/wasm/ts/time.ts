@@ -383,9 +383,9 @@ export type DeltaTModelName = "builtin" | "espenak-meeus-2006";
 export interface TimeScalesOptions {
   /**
    * What to do with UTC on or after the leap-second table's expiry:
-   * `"error"` (default) throws {@link UtcRangeError};
-   * `"assume_no_new_leap_seconds"` keeps the last TAI − UTC offset. UTC
-   * before 1960 always throws.
+   * `"assume_no_new_leap_seconds"` (default) keeps the last TAI − UTC
+   * offset; `"error"` throws {@link UtcRangeError}. UTC before 1960 always
+   * throws.
    */
   utcBeyondTable?: UtcPolicyName;
   /**
@@ -395,16 +395,16 @@ export interface TimeScalesOptions {
    */
   leapSecondFileText?: string;
   /**
-   * The ΔT model used for UT1: `"builtin"` (USNO observations and
-   * predictions from 1973, the Morrison et al. 2021 spline from −720,
+   * The ΔT model used for UT1: `"builtin"` (measurements from 1955 with
+   * USNO's predictions, the Morrison et al. 2021 spline from −720,
    * documented extrapolations outside), `"espenak-meeus-2006"`, a constant
    * in seconds, or a {@link DeltaTTable}.
    */
   deltaT?: DeltaTModelName | number | DeltaTTable;
   /**
-   * Allow ΔT values outside the model's data (before −720 or after USNO's
-   * predictions for `"builtin"`). By default they throw
-   * {@link DeltaTRangeError}.
+   * Use ΔT values outside the model's data (before −720 or after USNO's
+   * predictions for `"builtin"`), reported with regime `"extrapolated"`.
+   * Default `true`; `false` throws {@link DeltaTRangeError} for them.
    */
   deltaTExtrapolation?: boolean;
   /** Take UT1 from UT1 − UTC instead of ΔT: a constant in seconds, or an {@link EopTable}. */
@@ -428,10 +428,10 @@ export class TimeScales {
   readonly #nutation: NutationModelName;
 
   constructor({
-    utcBeyondTable = "error",
+    utcBeyondTable = "assume_no_new_leap_seconds",
     leapSecondFileText,
     deltaT = "builtin",
-    deltaTExtrapolation = false,
+    deltaTExtrapolation = true,
     ut1MinusUtc = null,
     nutation = "iau2000a",
   }: TimeScalesOptions = {}) {
@@ -541,8 +541,8 @@ export class TimeScales {
   /**
    * ΔT = TT − UT1 at `t` (any scale), and how it was obtained.
    *
-   * @throws {DeltaTRangeError} for extrapolated values unless
-   * `deltaTExtrapolation` is set.
+   * @throws {DeltaTRangeError} for extrapolated values when
+   * `deltaTExtrapolation` is `false`.
    */
   deltaT<J extends Numbers>(t: Time<J>): DeltaT<Out<J>> {
     const { scalar, n, arrays } = timeArrays(t);

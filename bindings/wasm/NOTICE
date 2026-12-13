@@ -14,6 +14,15 @@ F. R. Stephenson, C. Y. Hohenkerk and M. Zawilski, "Addendum 2020 to
 477: 20200776 (2021), electronic supplementary material Table S15,
 doi:10.6084/m9.figshare.13885863, licensed under CC BY 4.0
 (https://creativecommons.org/licenses/by/4.0/). The cubic spline
-coefficients are evaluated and resampled; values from 1973 onwards come
-instead from the IERS Rapid Service/Prediction Centre at the US Naval
-Observatory (finals2000A, a work of the US Government).
+coefficients are evaluated and resampled; values from 1955 onwards come
+instead from measurements: the US Naval Observatory's historic ΔT values
+(historic_deltat.data, a work of the US Government) for 1955 to 1962; the
+IERS EOP 20 C04 series of the IERS Earth Orientation Centre, Paris
+Observatory (https://hpiers.obspm.fr/eoppc/eop/eopc04/), from 1962 to its
+latest value; and the IERS Rapid Service/Prediction Centre at the US Naval
+Observatory (finals2000A, a work of the US Government) for the latest
+observations and the predictions after that.
+The C04 combination method is described in C. Bizouard, S. Lambert,
+C. Gattano, O. Becker and J.-Y. Richard, "The IERS EOP 14C04 solution for
+Earth orientation parameters consistent with ITRF 2014", J. Geod. 93,
+621-633 (2019), doi:10.1007/s00190-018-1186-3.

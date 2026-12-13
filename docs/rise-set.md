@@ -51,7 +51,7 @@ part can be changed:
 ...     horizon=math.radians(-6),
 ... )
 >>> hhmmss(civil.rise), hhmmss(civil.set)
-('02:55:05.3', '21:08:37.2')
+('02:55:05.3', '21:08:37.1')
 ```
 
 ## Days without a rising or setting

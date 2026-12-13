@@ -133,8 +133,9 @@ describe("TimeScales", () => {
   test("UTC policies and leap seconds", () => {
     const ts = new TimeScales();
     assert.throws(() => ts.utc(1959, 12, 31), UtcRangeError);
-    assert.throws(() => ts.utc(2200, 1, 1), UtcRangeError);
-    assert.doesNotThrow(() => new TimeScales({ utcBeyondTable: "assume_no_new_leap_seconds" }).utc(2200, 1, 1));
+    assert.doesNotThrow(() => ts.utc(2200, 1, 1)); // default: no new leap seconds
+    assert.equal(ts.describe().utcPolicy, "assume no new leap seconds");
+    assert.throws(() => new TimeScales({ utcBeyondTable: "error" }).utc(2200, 1, 1), UtcRangeError);
     const leap = ts.utc(2016, 12, 31, 23, 59, 60.5);
     const d = ts.utcToCalendar(leap);
     assert.deepEqual([d.hour, d.minute, d.second], [23, 59, 60.5]);
@@ -152,7 +153,9 @@ describe("TimeScales", () => {
     const e = new TimeScales({ ut1MinusUtc: eop });
     assert.match(e.describe().ut1, /user/);
     assert.throws(() => e.convert(e.utc(2021, 1, 1), "ut1"), EopRangeError);
-    assert.throws(() => new TimeScales().deltaT(Time.fromCalendar(2200, 1, 1, { scale: "tt" })), DeltaTRangeError);
+    const far = Time.fromCalendar(2200, 1, 1, { scale: "tt" });
+    assert.equal(new TimeScales().deltaT(far).regime, "extrapolated"); // default
+    assert.throws(() => new TimeScales({ deltaTExtrapolation: false }).deltaT(far), DeltaTRangeError);
   });
 
   test("conversions and angles keep shape", () => {

@@ -268,21 +268,24 @@ pub struct TimeScales {
 }
 
 impl Default for TimeScales {
-    /// The built-in tables with strict policies.
+    /// The built-in tables. UTC after the leap-second table assumes no new
+    /// leap seconds, and extrapolated ΔT is used (reported as
+    /// [`DeltaTRegime::Extrapolated`]), so future dates work; set
+    /// [`UtcPolicy::Strict`] or [`DeltaTPolicy::Strict`] to refuse them.
     fn default() -> Self {
         TimeScales {
             leap_seconds: Arc::new(LeapSecondTable::builtin()),
-            utc_policy: UtcPolicy::Strict,
+            utc_policy: UtcPolicy::default(),
             tdb: TdbModel::default(),
             ut1: Ut1Source::default(),
-            delta_t_policy: DeltaTPolicy::Strict,
+            delta_t_policy: DeltaTPolicy::default(),
             nutation: NutationModel::default(),
         }
     }
 }
 
 impl TimeScales {
-    /// The built-in tables with strict policies.
+    /// The built-in tables and the default policies (see [`Default`]).
     #[must_use]
     pub fn new() -> Self {
         Self::default()
@@ -389,7 +392,7 @@ impl TimeScales {
     /// # Errors
     ///
     /// [`TimeError::UtcBefore1960`], [`TimeError::UtcBeyondTable`] (under
-    /// the strict policy), or [`TimeError::InvalidInput`].
+    /// [`UtcPolicy::Strict`]), or [`TimeError::InvalidInput`].
     pub fn utc(
         &self,
         date: CalendarDate,
@@ -641,12 +644,13 @@ mod tests {
     #[test]
     fn policies_and_report() {
         let late = CalendarDate::new(2030, 1, 1);
-        let strict = TimeScales::new();
+        let strict = TimeScales::new().with_utc_policy(UtcPolicy::Strict);
         assert!(matches!(
             strict.utc(late, 0, 0, 0.0),
             Err(TimeError::UtcBeyondTable { .. })
         ));
-        let lenient = TimeScales::new().with_utc_policy(UtcPolicy::AssumeNoNewLeapSeconds);
+        assert_eq!(strict.describe().utc_policy, "strict");
+        let lenient = TimeScales::new(); // the default
         let t = lenient.utc(late, 0, 0, 0.0).unwrap();
         let tai = lenient.convert(t, Scale::Tai).unwrap();
         assert!((tai.jd.days_since(t.jd) * 86_400.0 - 37.0).abs() < 1e-9);
@@ -688,14 +692,16 @@ mod tests {
         assert_eq!(dt.regime, DeltaTRegime::UserSupplied);
         assert!((dt.seconds - (37.0 + 32.184 + 0.25)).abs() < 1e-9);
 
-        // Extrapolated ΔT is refused unless allowed, also for UT1 → TT.
+        // Extrapolated ΔT is used by default and refused under the strict
+        // policy, also for UT1 → TT.
         let far = Time::new(Scale::Ut1, JulianDate::new(2_488_069.5, 0.0).unwrap()); // 2100
-        let strict = TimeScales::new();
+        let strict = TimeScales::new().with_delta_t_policy(DeltaTPolicy::Strict);
         assert!(matches!(
             strict.convert(far, Scale::Tt),
             Err(TimeError::DeltaTExtrapolated { .. })
         ));
-        let lenient = TimeScales::new().with_delta_t_policy(DeltaTPolicy::AllowExtrapolation);
+        let lenient = TimeScales::new();
+        assert_eq!(lenient.delta_t_policy(), DeltaTPolicy::AllowExtrapolation);
         let tt = lenient.convert(far, Scale::Tt).unwrap();
         let again = lenient.convert(tt, Scale::Ut1).unwrap();
         assert!((again.jd.days_since(far.jd) * 86_400.0).abs() < 1e-9);

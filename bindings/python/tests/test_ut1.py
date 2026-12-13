@@ -7,6 +7,8 @@ test_timescales.py.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import erfa
 import numpy as np
 import numpy.typing as npt
@@ -166,7 +168,7 @@ def test_builtin_matches_published_spline_knots() -> None:
         1800.0: 18.367,
         1900.0: -1.977,
         1950.0: 28.932,
-        1965.0: 35.093,
+        1953.0: 30.002,
     }
     ts = TimeScales()
     d = ts.delta_t(year_to_tt(np.array(list(knots))))
@@ -174,8 +176,26 @@ def test_builtin_matches_published_spline_knots() -> None:
     assert set(d.regime) == {"reconstructed"}
 
 
+DELTA_T_FIXTURE = Path(__file__).resolve().parents[3] / "fixtures" / "delta_t" / "measured.csv"
+
+
+def test_builtin_matches_measured_delta_t() -> None:
+    """The shared measured-ΔT fixture (tools/build_delta_t.py), also read by
+    the Rust and JavaScript tests: IERS EOP 20 C04 every 30 days from 1962
+    (within 2 ms) and the USNO half-yearly values 1955.0-1961.5 (0.02 s)."""
+    lines = [x for x in DELTA_T_FIXTURE.read_text().splitlines() if not x.startswith("#")]
+    assert lines[0] == "source,date,mjd_tt,delta_t,tolerance"
+    rows = [x.split(",") for x in lines[1:]]
+    mjd_tt, measured, tol = (np.array([float(r[k]) for r in rows]) for k in (2, 3, 4))
+    d = TimeScales().delta_t(Time(2400000.5, mjd_tt, scale="tt"))
+    bad = np.abs(d.seconds - measured) > tol
+    assert not bad.any(), [r[1] for r, b in zip(rows, bad, strict=True) if b]
+    assert set(d.regime) <= {"observed", "predicted"}
+    assert sum(r[0] == "usno" for r in rows) == 14
+
+
 def test_builtin_regimes_and_policy() -> None:
-    strict = TimeScales()
+    strict = TimeScales(delta_t_extrapolation=False)
     assert (
         strict.delta_t(year_to_tt(2000.0)[()] if False else Time(2451545.0, scale="tt")).regime
         == "observed"
@@ -184,10 +204,11 @@ def test_builtin_regimes_and_policy() -> None:
         strict.delta_t(Time(2488070.0, scale="tt"))  # 2100
     with pytest.raises(DeltaTRangeError):
         strict.convert(Time(1000000.0, scale="tt"), "ut1")  # -1975
-    lenient = TimeScales(delta_t_extrapolation=True)
+    lenient = TimeScales()  # the default: extrapolation allowed
     d = lenient.delta_t(Time([1000000.0, 2488070.0], scale="tt"))
     assert list(d.regime) == ["extrapolated", "extrapolated"]
     assert lenient.describe().delta_t_policy == "allow extrapolation"
+    assert strict.describe().delta_t_policy == "strict"
     assert strict.describe().ut1.startswith("TT - ΔT, ΔT model ephetron-")
 
 
