@@ -6,6 +6,17 @@ tolerance is listed with its size.
 
 ## Unreleased (0.2)
 
+- **Changed defaults, so future dates work out of the box.** Extrapolated
+  ΔT (after USNO's predictions, about a year past the table's build, and
+  before −720) is now used by default and reported with regime
+  `extrapolated`; UTC after the leap-second table's expiry now assumes no
+  new leap seconds. Both used to raise. The strict behaviour stays
+  available: `delta_t_extrapolation=False` and `utc_beyond_table="error"`
+  (Python), `deltaTExtrapolation: false` and `utcBeyondTable: "error"`
+  (JavaScript), `DeltaTPolicy::Strict` and `UtcPolicy::Strict` (Rust; the
+  `Default` of both enums changed). No value changes; calls that raised
+  now return.
+
 - Positions from other centres: topocentric (a place on the Earth, WGS 84,
   with the diurnal aberration), heliocentric and barycentric.
   `Ephemeris::position_from` with `Center` (Rust); `center=`, `latitude=`,

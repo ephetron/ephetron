@@ -488,19 +488,21 @@ class TimeScales:
 
     Args:
         utc_beyond_table: what to do with UTC on or after the leap-second
-            table's expiry: ``"error"`` (default) raises
-            :class:`UtcRangeError`; ``"assume_no_new_leap_seconds"`` keeps
-            the last TAI - UTC offset. UTC before 1960 always raises.
+            table's expiry: ``"assume_no_new_leap_seconds"`` (default) keeps
+            the last TAI - UTC offset; ``"error"`` raises
+            :class:`UtcRangeError`. UTC before 1960 always raises.
         leap_second_file: path to a newer IERS ``Leap_Second.dat`` to use
             instead of the built-in table.
-        delta_t: the ΔT model used for UT1: ``"builtin"`` (USNO
-            observations and predictions from 1973, the Morrison et al.
-            2021 spline from -720, documented extrapolations outside),
+        delta_t: the ΔT model used for UT1: ``"builtin"``
+            (measurements from 1955 with USNO's predictions, the Morrison
+            et al. 2021 spline from -720, documented extrapolations
+            outside),
             ``"espenak-meeus-2006"``, a constant in seconds, or a
             :class:`DeltaTTable`.
-        delta_t_extrapolation: allow ΔT values outside the model's data
-            (before -720 or after USNO's predictions for ``"builtin"``).
-            By default they raise :class:`DeltaTRangeError`.
+        delta_t_extrapolation: use ΔT values outside the model's data
+            (before -720 or after USNO's predictions for ``"builtin"``),
+            reported with regime ``"extrapolated"``. Default ``True``;
+            ``False`` raises :class:`DeltaTRangeError` for them.
         ut1_minus_utc: take UT1 from UT1 - UTC instead of ΔT: a constant in
             seconds, or an :class:`EopTable`.
         nutation: the nutation model for apparent sidereal time:
@@ -514,10 +516,10 @@ class TimeScales:
     def __init__(
         self,
         *,
-        utc_beyond_table: UtcPolicyName = "error",
+        utc_beyond_table: UtcPolicyName = "assume_no_new_leap_seconds",
         leap_second_file: str | os.PathLike[str] | None = None,
         delta_t: DeltaTModelName | float | DeltaTTable = "builtin",
-        delta_t_extrapolation: bool = False,
+        delta_t_extrapolation: bool = True,
         ut1_minus_utc: float | EopTable | None = None,
         nutation: NutationModelName = "iau2000a",
     ) -> None:
@@ -669,8 +671,8 @@ class TimeScales:
     def delta_t(self, t: Time[Any]) -> DeltaT[Any, Any]:
         """ΔT = TT - UT1 at ``t`` (any scale), and how it was obtained.
 
-        Raises :class:`DeltaTRangeError` for extrapolated values unless
-        ``delta_t_extrapolation=True``.
+        Raises :class:`DeltaTRangeError` for extrapolated values when
+        ``delta_t_extrapolation=False``.
         """
         shape, (a, b) = flatten(t.jd1, t.jd2)
         seconds, codes = self._core.delta_t(a, b, t.scale.value)

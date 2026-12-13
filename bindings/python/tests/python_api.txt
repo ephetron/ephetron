@@ -223,7 +223,7 @@ module ephetron.time
     property shape
   class TimeError(ValueError)  (from ephetron)
   class TimeScales(object)
-    def __init__(self, *, utc_beyond_table: 'UtcPolicyName' = 'error', leap_second_file: 'str | os.PathLike[str] | None' = None, delta_t: 'DeltaTModelName | float | DeltaTTable' = 'builtin', delta_t_extrapolation: 'bool' = False, ut1_minus_utc: 'float | EopTable | None' = None, nutation: 'NutationModelName' = 'iau2000a') -> 'None'
+    def __init__(self, *, utc_beyond_table: 'UtcPolicyName' = 'assume_no_new_leap_seconds', leap_second_file: 'str | os.PathLike[str] | None' = None, delta_t: 'DeltaTModelName | float | DeltaTTable' = 'builtin', delta_t_extrapolation: 'bool' = True, ut1_minus_utc: 'float | EopTable | None' = None, nutation: 'NutationModelName' = 'iau2000a') -> 'None'
     def convert(self, t: 'Time[J]', to: 'Scale | ScaleName') -> 'Time[J]'
     def delta_t(self, t: 'Time[Any]') -> 'DeltaT[Any, Any]'
     def describe(self) -> 'ModelReport'

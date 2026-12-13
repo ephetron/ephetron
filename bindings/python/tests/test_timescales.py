@@ -124,7 +124,7 @@ def test_leap_second_round_trip(ts: TimeScales) -> None:
 
 
 def test_utc_range_policy() -> None:
-    strict = TimeScales()
+    strict = TimeScales(utc_beyond_table="error")
     with pytest.raises(UtcRangeError, match="before 1960"):
         strict.utc(1959, 12, 31, 23, 59, 59.0)
     with pytest.raises(UtcRangeError, match="expiry 2027-06-28"):
@@ -134,12 +134,13 @@ def test_utc_range_policy() -> None:
     with pytest.raises(UtcRangeError, match="element 1"):
         strict.convert(Time([2460000.5, 2470000.5], scale="tt"), "utc")
 
-    lenient = TimeScales(utc_beyond_table="assume_no_new_leap_seconds")
+    lenient = TimeScales()  # the default: assume no new leap seconds
     utc = lenient.convert(tt, "utc")
     assert (tt.jd1 - utc.jd1) + (tt.jd2 - utc.jd2) == pytest.approx(69.184 / 86400, abs=1e-15)
     with pytest.raises(UtcRangeError):
         lenient.utc(1959, 12, 31)
     assert lenient.describe().utc_policy == "assume no new leap seconds"
+    assert strict.describe().utc_policy == "strict"
     assert "expires 2027-06-28" in strict.describe().leap_seconds
     with pytest.raises(ValueError, match="utc_beyond_table"):
         TimeScales(utc_beyond_table="ignore")  # type: ignore[arg-type]
@@ -164,7 +165,7 @@ def test_newer_leap_second_file(tmp_path: Path) -> None:
             rows.append(f"    {jd - 2400000.5:.1f}  {d:2d} {m:2d} {y}  {b:6.0f}\n")
     path = tmp_path / "Leap_Second.dat"
     path.write_text(LEAP_FILE_HEADER + "".join(rows), encoding="utf-8")
-    ts = TimeScales(leap_second_file=path)
+    ts = TimeScales(leap_second_file=path, utc_beyond_table="error")
     assert ts.describe().leap_seconds == (
         "IERS Leap_Second.dat, Bulletin 99 issued in July 2030; expires 2031-06-28"
     )

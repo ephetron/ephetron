@@ -195,7 +195,7 @@ def test_builtin_matches_measured_delta_t() -> None:
 
 
 def test_builtin_regimes_and_policy() -> None:
-    strict = TimeScales()
+    strict = TimeScales(delta_t_extrapolation=False)
     assert (
         strict.delta_t(year_to_tt(2000.0)[()] if False else Time(2451545.0, scale="tt")).regime
         == "observed"
@@ -204,10 +204,11 @@ def test_builtin_regimes_and_policy() -> None:
         strict.delta_t(Time(2488070.0, scale="tt"))  # 2100
     with pytest.raises(DeltaTRangeError):
         strict.convert(Time(1000000.0, scale="tt"), "ut1")  # -1975
-    lenient = TimeScales(delta_t_extrapolation=True)
+    lenient = TimeScales()  # the default: extrapolation allowed
     d = lenient.delta_t(Time([1000000.0, 2488070.0], scale="tt"))
     assert list(d.regime) == ["extrapolated", "extrapolated"]
     assert lenient.describe().delta_t_policy == "allow extrapolation"
+    assert strict.describe().delta_t_policy == "strict"
     assert strict.describe().ut1.startswith("TT - ΔT, ΔT model ephetron-")
 
 

@@ -107,10 +107,10 @@ pub struct DeltaT {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum DeltaTPolicy {
     /// Raise [`TimeError::DeltaTExtrapolated`].
-    #[default]
     Strict,
-    /// Use extrapolated values; they are reported with
+    /// Use extrapolated values (the default); they are reported with
     /// [`DeltaTRegime::Extrapolated`].
+    #[default]
     AllowExtrapolation,
 }
 
