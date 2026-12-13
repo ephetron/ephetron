@@ -6,8 +6,8 @@
 //!    interpolated with 4-point Lagrange polynomials (within 1.6 ms of the
 //!    daily values; 0.85 ms outside a few days of 1983–1989). To the last
 //!    day of the IERS EOP 20 C04 series (IERS Earth Orientation Centre,
-//!    Paris Observatory), about a month before the table was built, from
-//!    C04; after it from the IERS Rapid Service/Prediction Centre at the US
+//!    Paris Observatory; Bizouard et al. 2019, J. Geod. 93, 621–633), about
+//!    a month before the table was built, from C04; after it from the IERS Rapid Service/Prediction Centre at the US
 //!    Naval Observatory (`finals2000A.all`, public domain): its latest
 //!    observations, then its predictions. The two agree within 1 ms at the
 //!    join (checked when the table is built). Values up to the last observation are

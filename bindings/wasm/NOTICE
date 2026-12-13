@@ -22,3 +22,7 @@ Observatory (https://hpiers.obspm.fr/eoppc/eop/eopc04/), from 1962 to its
 latest value; and the IERS Rapid Service/Prediction Centre at the US Naval
 Observatory (finals2000A, a work of the US Government) for the latest
 observations and the predictions after that.
+The C04 combination method is described in C. Bizouard, S. Lambert,
+C. Gattano, O. Becker and J.-Y. Richard, "The IERS EOP 14C04 solution for
+Earth orientation parameters consistent with ITRF 2014", J. Geod. 93,
+621-633 (2019), doi:10.1007/s00190-018-1186-3.

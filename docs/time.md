@@ -130,7 +130,10 @@ UT1 comes from ΔT = TT − UT1. The built-in model uses measurements from
 its latest value, USNO's latest observations and predictions after that),
 the reconstruction of Stephenson, Morrison and Hohenkerk (2016) with its
 2020 addendum from −720 (blended into the measurements over 1954–1955), and
-documented extrapolations outside. Each value says how it was obtained:
+documented extrapolations outside. The C04 series is described by Bizouard
+et al. (2019), *J. Geod.* 93, 621–633
+([doi:10.1007/s00190-018-1186-3](https://doi.org/10.1007/s00190-018-1186-3)).
+Each value says how it was obtained:
 
 ```pycon
 >>> dt = ts.delta_t(ts.utc(2024, 1, 1))
