@@ -119,9 +119,11 @@ needed.
 
 ## ΔT and UT1
 
-UT1 comes from ΔT = TT − UT1. The built-in model uses USNO observations
-and predictions from 1973, the reconstruction of Stephenson, Morrison and
-Hohenkerk (2016) with its 2020 addendum from −720, and documented
+UT1 comes from ΔT = TT − UT1. The built-in model uses measurements from
+1955 (half-yearly USNO values to 1962, the daily IERS EOP 20 C04 series to
+1973, USNO observations and predictions after that), the reconstruction of
+Stephenson, Morrison and Hohenkerk (2016) with its 2020 addendum from −720
+(blended into the measurements over 1954–1955), and documented
 extrapolations outside. Each value says how it was obtained:
 
 ```pycon
@@ -141,7 +143,7 @@ you allow them:
 >>> ts.delta_t(far)
 Traceback (most recent call last):
   ...
-ephetron.DeltaTRangeError: ΔT for year 2099.999 would be extrapolated beyond the data of model ephetron-2026-12; opt in to ΔT extrapolation, or supply UT1 - UTC or a ΔT value
+ephetron.DeltaTRangeError: ΔT for year 2099.999 would be extrapolated beyond the data of model ephetron-2026-12-10; opt in to ΔT extrapolation, or supply UT1 - UTC or a ΔT value
 >>> dt = TimeScales(delta_t_extrapolation=True).delta_t(far)
 >>> round(dt.seconds), dt.regime
 (86, 'extrapolated')
@@ -158,7 +160,7 @@ Other choices: `TimeScales(delta_t="espenak-meeus-2006")`, a constant
 >>> round(math.degrees(ts.gmst(t)), 6)
 100.152652
 >>> round(math.degrees(ts.gast(t)), 6)
-100.151286
+100.151287
 ```
 
 The local sidereal time is the Greenwich value plus the east longitude.

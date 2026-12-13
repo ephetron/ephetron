@@ -1,23 +1,29 @@
 //! ΔT = TT − UT1: named, versioned models.
 //!
-//! The built-in model ([`DeltaTModel::Builtin`]) joins three sources:
+//! The built-in model ([`DeltaTModel::Builtin`]) joins these sources:
 //!
-//! 1. **From 1973-01-02**: UT1 − UTC published by the IERS Rapid
-//!    Service/Prediction Centre at the US Naval Observatory
-//!    (`finals2000A.all`, public domain), sampled every 5 days and
+//! 1. **From 1962-01-01**: measured UT1 − UTC, sampled every 5 days and
 //!    interpolated with 4-point Lagrange polynomials (within 0.85 ms of the
-//!    daily values). Values up to the last observation are
+//!    daily values). Until 1973-01-01 from the IERS EOP 20 C04 series
+//!    (IERS Earth Orientation Centre, Paris Observatory); from 1973-01-02
+//!    from the IERS Rapid Service/Prediction Centre at the US Naval
+//!    Observatory (`finals2000A.all`, public domain), which agrees with C04
+//!    within 1 ms at the join. Values up to the last observation are
 //!    [`DeltaTRegime::Observed`]; USNO's predictions, about a year ahead,
 //!    are [`DeltaTRegime::Predicted`].
-//! 2. **−720.0 to 1973**: the cubic spline of L. V. Morrison, F. R.
+//! 2. **1955.0 to 1962-01-01**: the half-yearly values of the US Naval
+//!    Observatory (`historic_deltat.data`, public domain; atomic time from
+//!    1955.5), ending on the C04 value of 1962-01-01, interpolated with
+//!    4-point Lagrange polynomials. [`DeltaTRegime::Observed`].
+//! 3. **−720.0 to 1955.0**: the cubic spline of L. V. Morrison, F. R.
 //!    Stephenson, C. Y. Hohenkerk & M. Zawilski, "Addendum 2020 to
 //!    'Measurement of the Earth's rotation: 720 BC to AD 2015'", *Proc. R.
 //!    Soc. A* 477: 20200776 (2021), Table S15 (CC BY 4.0), which updates
 //!    F. R. Stephenson, L. V. Morrison & C. Y. Hohenkerk, *Proc. R. Soc. A*
-//!    472: 20160404 (2016). The spline and the USNO values differ by 0.22 s
-//!    at 1973-01-02, so over 1972.0 to that date the spline is shifted by a
-//!    linear ramp from 0 to that difference. [`DeltaTRegime::Reconstructed`].
-//! 3. **Outside these** ([`DeltaTRegime::Extrapolated`]):
+//!    472: 20160404 (2016). The spline is 0.66 s below the USNO values at
+//!    1955.0, so over 1954.0 to 1955.0 the two are blended with a weight
+//!    rising linearly from 0 to 1. [`DeltaTRegime::Reconstructed`].
+//! 4. **Outside these** ([`DeltaTRegime::Extrapolated`]):
 //!    - before −720: the parabola of Stephenson et al. (2016), eq. 4.1,
 //!      ΔT = −320.0 + 32.5 ((Y − 1825)/100)² s, offset by a constant so it
 //!      meets the spline at −720 (−358.5 s). The offset is this library's
@@ -43,12 +49,13 @@ use std::fmt;
 use std::sync::Arc;
 
 use super::TimeError;
-use super::delta_t_data::{CONTINUATION_SLOPE, LAST_OBSERVED_MJD, SAMPLES, SPLINE, VERSION};
+use super::delta_t_data::{
+    CONTINUATION_SLOPE, HALF_YEARLY, HALF_YEARLY_OBSERVED_FROM, LAST_OBSERVED_MJD, SAMPLES, SPLINE,
+    VERSION,
+};
 use super::julian::{J2000, JulianDate, MJD_ZERO, SECONDS_PER_DAY};
 
 const DAYS_PER_JULIAN_YEAR: f64 = 365.25;
-/// Start of the linear ramp joining the spline to the USNO values.
-const JOIN_START_YEAR: f64 = 1972.0;
 
 /// How a ΔT value was obtained.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -188,8 +195,10 @@ impl DeltaTModel {
                 let (last_mjd, _) = SAMPLES[SAMPLES.len() - 1];
                 format!(
                     "{} (USNO finals2000A observed to MJD {LAST_OBSERVED_MJD}, predicted to MJD \
-                     {last_mjd}; Morrison et al. 2021 spline -720 to 1973; Stephenson et al. \
-                     2016 parabola before -720; quadratic continuation after the predictions)",
+                     {last_mjd}; IERS EOP 20 C04 1962 to 1973; USNO historic values 1955 to \
+                     1962; Morrison et al. 2021 spline -720 to 1955, blended into the USNO \
+                     values over 1954 to 1955; Stephenson et al. 2016 parabola before -720; \
+                     quadratic continuation after the predictions)",
                     self.name()
                 )
             }
@@ -273,10 +282,30 @@ fn lagrange(xs: &[f64], ys: &[f64], x: f64) -> f64 {
     sum
 }
 
-/// The TT date (MJD) of a sample taken at 0h UTC on `mjd`.
-fn sample_tt(i: usize) -> f64 {
-    let (mjd, dt) = SAMPLES[i];
+/// The TT date (MJD) of a sample taken at 0h UT on `mjd`.
+fn sample_tt(samples: &[(f64, f64)], i: usize) -> f64 {
+    let (mjd, dt) = samples[i];
     mjd + dt / SECONDS_PER_DAY
+}
+
+/// 4-point Lagrange interpolation of `samples` at the TT date `x` (MJD),
+/// which must lie within them.
+fn interpolate(samples: &[(f64, f64)], x: f64) -> f64 {
+    let n = samples.len();
+    // First sample at or after x (binary search; samples increase).
+    let (mut i, mut hi) = (0, n);
+    while i < hi {
+        let mid = i + (hi - i) / 2;
+        if sample_tt(samples, mid) < x {
+            i = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    let lo = i.saturating_sub(2).min(n - 4);
+    let xs: [f64; 4] = std::array::from_fn(|k| sample_tt(samples, lo + k));
+    let ys: [f64; 4] = std::array::from_fn(|k| samples[lo + k].1);
+    lagrange(&xs, &ys, x)
 }
 
 fn spline(year: f64) -> f64 {
@@ -298,7 +327,7 @@ fn smh_parabola(year: f64) -> f64 {
 fn builtin(tt: JulianDate, year: f64) -> DeltaT {
     let x = (tt.jd1() - MJD_ZERO) + tt.jd2();
     let n = SAMPLES.len();
-    let (first, last) = (sample_tt(0), sample_tt(n - 1));
+    let (first, last) = (sample_tt(&SAMPLES, 0), sample_tt(&SAMPLES, n - 1));
     if x > last {
         let u = (x - last) / DAYS_PER_JULIAN_YEAR;
         let seconds = SAMPLES[n - 1].1 + CONTINUATION_SLOPE * u + 0.00325 * u * u;
@@ -308,26 +337,28 @@ fn builtin(tt: JulianDate, year: f64) -> DeltaT {
         };
     }
     if x >= first {
-        // First sample at or after x (binary search; samples increase).
-        let (mut i, mut hi) = (0, n);
-        while i < hi {
-            let mid = i + (hi - i) / 2;
-            if sample_tt(mid) < x {
-                i = mid + 1;
-            } else {
-                hi = mid;
-            }
-        }
-        let lo = i.saturating_sub(2).min(n - 4);
-        let xs: [f64; 4] = std::array::from_fn(|k| sample_tt(lo + k));
-        let ys: [f64; 4] = std::array::from_fn(|k| SAMPLES[lo + k].1);
-        let seconds = lagrange(&xs, &ys, x);
+        let seconds = interpolate(&SAMPLES, x);
         let regime = if x <= LAST_OBSERVED_MJD + seconds / SECONDS_PER_DAY {
             DeltaTRegime::Observed
         } else {
             DeltaTRegime::Predicted
         };
         return DeltaT { seconds, regime };
+    }
+    let observed_from = sample_tt(&HALF_YEARLY, HALF_YEARLY_OBSERVED_FROM);
+    if x >= observed_from {
+        return DeltaT {
+            seconds: interpolate(&HALF_YEARLY, x),
+            regime: DeltaTRegime::Observed,
+        };
+    }
+    let blend_from = sample_tt(&HALF_YEARLY, 0);
+    if x >= blend_from {
+        let w = (x - blend_from) / (observed_from - blend_from);
+        return DeltaT {
+            seconds: (1.0 - w) * spline(year) + w * interpolate(&HALF_YEARLY, x),
+            regime: DeltaTRegime::Reconstructed,
+        };
     }
     let spline_start = SPLINE[0][0];
     if year < spline_start {
@@ -337,14 +368,8 @@ fn builtin(tt: JulianDate, year: f64) -> DeltaT {
             regime: DeltaTRegime::Extrapolated,
         };
     }
-    let mut seconds = spline(year);
-    if year >= JOIN_START_YEAR {
-        let join_year = 2000.0 + (first + MJD_ZERO - J2000) / DAYS_PER_JULIAN_YEAR;
-        let step = SAMPLES[0].1 - spline(join_year);
-        seconds += (year - JOIN_START_YEAR) / (join_year - JOIN_START_YEAR) * step;
-    }
     DeltaT {
-        seconds,
+        seconds: spline(year),
         regime: DeltaTRegime::Reconstructed,
     }
 }
@@ -465,7 +490,7 @@ mod tests {
         // Table S15: ΔT at each knot is a_0 of the row starting there.
         for row in &SPLINE[..SPLINE.len() - 1] {
             let year = row[0];
-            if year < JOIN_START_YEAR {
+            if year < 1954.0 {
                 let dt = at(year);
                 assert!((dt.seconds - row[2]).abs() < 1e-9, "{year}: {}", dt.seconds);
                 assert_eq!(dt.regime, DeltaTRegime::Reconstructed);
@@ -483,7 +508,7 @@ mod tests {
     fn observed_values() {
         // The samples themselves are reproduced exactly (up to rounding).
         for &i in &[0, 1, 2, 1000, 3000, SAMPLES.len() - 1] {
-            let x = sample_tt(i);
+            let x = sample_tt(&SAMPLES, i);
             let tt = JulianDate::new(MJD_ZERO, x).unwrap();
             let dt = DeltaTModel::Builtin.eval(tt).unwrap();
             assert!((dt.seconds - SAMPLES[i].1).abs() < 1e-9, "sample {i}");
@@ -492,13 +517,30 @@ mod tests {
         let dt = at(2000.0);
         assert!((dt.seconds - 63.829).abs() < 0.001, "{}", dt.seconds);
         assert_eq!(dt.regime, DeltaTRegime::Observed);
+        // The USNO half-yearly values from 1955.0 are reproduced too.
+        for (i, &(_, value)) in HALF_YEARLY
+            .iter()
+            .enumerate()
+            .skip(HALF_YEARLY_OBSERVED_FROM)
+        {
+            let tt = JulianDate::new(MJD_ZERO, sample_tt(&HALF_YEARLY, i)).unwrap();
+            let dt = DeltaTModel::Builtin.eval(tt).unwrap();
+            assert!((dt.seconds - value).abs() < 1e-9, "half-year {i}");
+            assert_eq!(dt.regime, DeltaTRegime::Observed);
+        }
+        // The half-yearly values end on the first 5-day sample.
+        assert_eq!(HALF_YEARLY[HALF_YEARLY.len() - 1], SAMPLES[0]);
     }
 
     #[test]
     fn regimes_and_continuity() {
         assert_eq!(at(-1000.0).regime, DeltaTRegime::Extrapolated);
         assert_eq!(at(1500.0).regime, DeltaTRegime::Reconstructed);
-        assert_eq!(at(1972.5).regime, DeltaTRegime::Reconstructed);
+        assert_eq!(at(1953.9).regime, DeltaTRegime::Reconstructed);
+        assert_eq!(at(1954.5).regime, DeltaTRegime::Reconstructed);
+        assert_eq!(at(1955.1).regime, DeltaTRegime::Observed);
+        assert_eq!(at(1958.0).regime, DeltaTRegime::Observed);
+        assert_eq!(at(1972.5).regime, DeltaTRegime::Observed);
         let last_obs = JulianDate::new(MJD_ZERO, LAST_OBSERVED_MJD).unwrap();
         assert_eq!(
             DeltaTModel::Builtin.eval(last_obs).unwrap().regime,
@@ -511,13 +553,18 @@ mod tests {
         );
         assert_eq!(at(2100.0).regime, DeltaTRegime::Extrapolated);
 
-        // No jumps at the joins: −720, 1972.0, the first sample, the last.
+        // No jumps at the joins: −720, the blend's ends (1954.0, 1955.0),
+        // 1962-01-01, 1973-01-02 (C04 to finals2000A, inside the samples),
+        // the last sample.
         let n = SAMPLES.len();
+        let epoch = |x: f64| julian_epoch(JulianDate::new(MJD_ZERO, x).unwrap());
         let joins = [
             -720.0,
-            JOIN_START_YEAR,
-            julian_epoch(JulianDate::new(MJD_ZERO, sample_tt(0)).unwrap()),
-            julian_epoch(JulianDate::new(MJD_ZERO, sample_tt(n - 1)).unwrap()),
+            epoch(sample_tt(&HALF_YEARLY, 0)),
+            epoch(sample_tt(&HALF_YEARLY, HALF_YEARLY_OBSERVED_FROM)),
+            epoch(sample_tt(&SAMPLES, 0)),
+            epoch(41684.0),
+            epoch(sample_tt(&SAMPLES, n - 1)),
         ];
         for y in joins {
             let eps = 1e-6; // years: 30 s

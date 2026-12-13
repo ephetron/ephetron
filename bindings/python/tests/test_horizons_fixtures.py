@@ -95,15 +95,23 @@ def test_tdb_minus_utc(name: str) -> None:
 
 def test_historical_delta_t() -> None:
     """Before 1962 Horizons gives TDB - UT1, i.e. its own ΔT. Historical ΔT
-    reconstructions differ; Horizons must lie within the spread of the two
-    published reconstructions shipped here (the built-in Morrison et al.
-    2021 spline and Espenak & Meeus 2006) around ours."""
+    reconstructions differ; where ours is reconstructed (before 1955),
+    Horizons must lie within the spread of the two published reconstructions
+    shipped here (the built-in Morrison et al. 2021 spline and Espenak &
+    Meeus 2006) around ours. From 1955 ours is measured (USNO); Horizons
+    still uses a reconstruction there, 0.078 s below the measured value at
+    1960.0."""
     data = load("time_equator_lon0_historical.json")
     ours = TimeScales()
     other = TimeScales(delta_t="espenak-meeus-2006")
     for row in data["rows"]:
         t = Time(row["jd_ut"], scale="ut1")
-        dt = ours.delta_t(t).seconds
+        d = ours.delta_t(t)
+        dt = d.seconds
+        if d.regime == "observed":
+            assert row["date_ut"].startswith("1960")
+            assert abs(dt - row["tdb_minus_ut_s"] - 0.078) <= 0.002, (row["date_ut"], dt)
+            continue
         spread = abs(dt - other.delta_t(t).seconds)
         tol = spread + TDB_MINUS_TT_MAX_S + TDB_ROUNDING_S
         assert abs(dt - row["tdb_minus_ut_s"]) <= tol, (row["date_ut"], dt)

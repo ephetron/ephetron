@@ -72,12 +72,20 @@ describe("time scales against Horizons", () => {
   }
 
   test("historical ΔT within the spread of reconstructions", () => {
+    // From 1955 ours is measured (USNO); Horizons still uses a
+    // reconstruction there, 0.078 s below the measured value at 1960.0.
     const data = load("time_equator_lon0_historical.json");
     const ours = new TimeScales();
     const other = new TimeScales({ deltaT: "espenak-meeus-2006" });
     for (const row of data.rows) {
       const t = new Time(row.jd_ut, { scale: "ut1" });
-      const dt = ours.deltaT(t).seconds;
+      const d = ours.deltaT(t);
+      const dt = d.seconds;
+      if (d.regime === "observed") {
+        assert.ok(row.date_ut.startsWith("1960"), row.date_ut);
+        assert.ok(Math.abs(dt - row.tdb_minus_ut_s - 0.078) <= 0.002, `${row.date_ut}: ${dt}`);
+        continue;
+      }
       const spread = Math.abs(dt - other.deltaT(t).seconds);
       const tol = spread + TDB_MINUS_TT_MAX_S + TDB_ROUNDING_S;
       assert.ok(Math.abs(dt - row.tdb_minus_ut_s) <= tol, `${row.date_ut}: ${dt}`);

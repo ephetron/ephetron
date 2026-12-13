@@ -17,7 +17,7 @@ Every model is named, and `describe()` reports the ones in use:
 |----------|-------|
 | Planetary and lunar ephemeris | JPL DE440s by default; DE440 or other SPK kernels can be loaded. Mars to Pluto are the system barycentres unless satellite kernels are loaded. |
 | Time scales | IERS leap-second table; TT = TAI + 32.184 s; TDB − TT from Fairhead & Bretagnon (1990). |
-| ΔT | USNO observations and predictions from 1973; Stephenson, Morrison & Hohenkerk (2016) with its 2020 addendum from −720; their long-term parabola before; a documented continuation after the predictions. Espenak & Meeus (2006), constants and tables as alternatives. |
+| ΔT | Measured from 1955: USNO half-yearly values to 1962, IERS EOP 20 C04 to 1973, USNO observations and predictions after; Stephenson, Morrison & Hohenkerk (2016) with its 2020 addendum from −720 to 1955; their long-term parabola before; a documented continuation after the predictions. Espenak & Meeus (2006), constants and tables as alternatives. |
 | Precession, frame bias | IAU 2006 (Capitaine et al. 2003). |
 | Nutation | IAU 2000A with the IAU 2006 adjustments, or IAU 2000B. |
 | Sidereal time | Earth rotation angle (IAU 2000); GMST (IAU 2006); GAST as ERA minus the equation of the origins. |
@@ -45,6 +45,7 @@ suite in Rust, Python and JavaScript.
 | Spica apparent place | ERFA's star pipeline | ≤ 1 µas |
 | Sidereal time, time scales | ERFA | to rounding |
 | TDB − UTC | JPL Horizons | ≤ 9.9 µs (Horizons' stated truncation) |
+| Built-in ΔT | Measured values in `fixtures/delta_t/measured.csv`: IERS EOP 20 C04 from 1962, USNO half-yearly 1955–1961 | ≤ 1 ms 1962–1972, ≤ 6 ms 1973–1975 and ≤ 3 ms to 1990 (USNO and IERS series differ), ≤ 1 ms after; USNO values reproduced |
 | House cusps | Classical spherical-trigonometry formulas | ≤ 1e-12 rad, ±60° latitude |
 | House cusps (all languages) | Regression fixture `fixtures/regression/houses.csv`, ±75° latitude | ≤ 1e-12 rad |
 | Rise and set | JPL Horizons altitude at our event times | ≤ 0.35″ altitude, ≤ 0.06 s |
@@ -58,7 +59,7 @@ offset.
 ## Limits
 
 - **Dates.** DE440s covers 1849–2150. UTC exists from 1960 and is known up
-  to the leap-second table's expiry. The built-in ΔT is observed from 1973
+  to the leap-second table's expiry. The built-in ΔT is observed from 1955
   and reconstructed from historical records back to −720; outside that it
   is extrapolated, and those values raise unless allowed.
 - **Polar motion** is neglected: it moves the zenith by at most about
