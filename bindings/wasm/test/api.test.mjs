@@ -44,7 +44,7 @@ const {
 } = browser;
 
 test("exports", () => {
-  // The public names; additions only within 0.1.x (as tests/python_api.txt
+  // The public names; additions only within 0.2.x (as tests/python_api.txt
   // for Python).
   assert.deepEqual(Object.keys(browser).sort(), [
     "Calendar", "Corrections", "DeltaTRangeError", "DeltaTTable", "EopRangeError", "EopTable", "Ephemeris",

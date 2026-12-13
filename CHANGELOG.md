@@ -4,7 +4,7 @@ All notable changes. The Rust crate, the Python package and the npm package
 share one version number. A change to numeric output beyond the documented
 tolerance is listed with its size.
 
-## Unreleased (0.2)
+## 0.2.0 (2026-12-13)
 
 - **Changed defaults, so future dates work out of the box.** Extrapolated
   ΔT (after USNO's predictions, about a year past the table's build, and
